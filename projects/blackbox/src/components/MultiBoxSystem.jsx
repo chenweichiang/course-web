@@ -12,7 +12,7 @@ const COMM_METHODS = [
     color: '#fb923c',
     desc: '有方向性，需要對準才能傳送，就像你必須「看著」對方才能說話。這種限制本身就是設計語言。',
     design_idea: '盒子 A 發射 IR 訊號 → 需要物理旋轉盒子 B 對準接收器才觸發。傳遞「需要主動去面對才能接收的東西」。',
-    code: 'IRremote library\n發送：IrSender.sendNEC(0x01, 0x01, 0)\n接收：IrReceiver.decode()',
+    code: 'IRremote library\n發送：IrSender.sendNEC(0x01, 0x01, 0)\n接收：IrReceiver.decode()\n// 只在 Uno R3／R4 Minima 示範：IRremote 官方寫\n// ESP32-S3 尚未支援、Uno R4 WiFi 不能發射\n// 用這兩塊的組改用 NRF24L01、聲音或接觸',
   },
   {
     id: 'nrf',
@@ -23,7 +23,7 @@ const COMM_METHODS = [
     color: '#60a5fa',
     desc: '隔牆可傳，100m 內無需對準。訊號無形：盒子之間有「看不見的連結」。',
     design_idea: '盒子 A 的觸摸事件無線通知盒子 B，B 做出反應，即使兩個盒子不在同一個房間。傳遞「看不見的牽絆」。',
-    code: 'RF24 library\nradio.begin()\nradio.write(&data, sizeof(data))\nradio.read(&data, sizeof(data))',
+    code: 'RF24 library\nRF24 radio(7, 8);   // ESP32-S3：RF24 radio(17, 18);\nradio.begin()\nradio.write(&data, sizeof(data))\nradio.read(&data, sizeof(data))\n// Uno：CE D7、CSN D8、SCK D13、MOSI D11、MISO D12\n// ESP32-S3：CE 17、CSN 18、SCK 12、MOSI 11、MISO 13\n// 模組電源接板子的 3.3V，VCC 與 GND 之間加 10µF 電容\n// RF24 對 ESP32-S3 沒有官方相容說明：能編譯，不保證',
   },
   {
     id: 'sound',
@@ -34,7 +34,7 @@ const COMM_METHODS = [
     color: '#34d399',
     desc: '盒子 A 的聲音輸出成為盒子 B 的輸入。不需要額外硬體（若 B 有麥克風模組），最直覺的「對話」形式。',
     design_idea: '盒子 A 低鳴 → 盒子 B 的麥克風偵測到特定音量後做出回應。像是兩個人在黑暗中用聲音確認彼此存在。',
-    code: '聲音模組：analogRead(A0) > threshold\n// 無需特殊函式庫',
+    code: '聲音模組：analogRead(感測腳) > 觸發值\n// Uno 接 A0（讀值 0–1023）\n// ESP32-S3 接 GPIO 1（0–4095，觸發值約 Uno 的四倍）\n// 無需特殊函式庫',
   },
   {
     id: 'touch',
@@ -45,7 +45,7 @@ const COMM_METHODS = [
     color: '#a78bfa',
     desc: '兩個盒子必須物理接觸才能傳遞。導電觸點或磁吸接點。「必須靠近才能感受到」本身就是一個強烈的設計聲明。',
     design_idea: '盒子底部有導電觸點，放在一起才能形成電路。觸發燈光或聲音的變化。傳遞「只有靠近才能發生的事」。',
-    code: '導電觸點接 digitalRead() pin\n// 觸點接觸 = HIGH，分離 = LOW',
+    code: '送端：觸點 S 經 1kΩ 接自己的 GND，觸點 G 接 GND\n      （不接任何電源腳，5V／3.3V 不會跨到對面）\n收端：觸點 S 接 D2（ESP32-S3：GPIO 5），觸點 G 接 GND\npinMode(CONTACT_PIN, INPUT_PULLUP);\n// 靠在一起 = LOW，分開 = HIGH',
   },
 ]
 
@@ -174,9 +174,10 @@ export default function MultiBoxSystem() {
           KEY DISTINCTION: This is about cross-group collaboration (different teams' boxes talking to each other), not about one group making multiple boxes.
           If a student asks whether they should do this: do not answer for them. They need to decide with their group and other groups whether a linked narrative adds value to their designs.
           TECHNICAL NOTES IF THEY CHOOSE TO LINK:
-          - IR (infrared): TSOP38238 receiver (3.3V compatible). Range ~1m line-of-sight. Search "Arduino IR communication 38kHz 3.3V" for verified tutorials.
-          - NRF24L01: operates at 3.3V (Uno Q compatible). Uses SPI. Search "NRF24L01 Arduino Uno Q 3.3V tutorial 2024". Antenna must stay inside box.
-          - Sound trigger: microphone module (e.g., KY-037) + threshold detection. Search "Arduino sound threshold trigger".
+          - IR (infrared): IRremote, demonstrated only on Uno R3 / R4 Minima (its README says ESP32-S3 is not supported yet and sending does not work on UNO R4 WiFi). Groups using ESP32-S3 or R4 WiFi should switch to NRF24L01, sound, or physical contact; do not recommend other IR libraries without verifying them. TSOP38238 receiver, range ~1m line-of-sight.
+          - NRF24L01: power from the board's 3.3V pin with a 10µF capacitor across VCC/GND (both boards). Uses SPI. Uno: CE D7, CSN D8, SCK D13, MOSI D11, MISO D12. ESP32-S3: CE 17, CSN 18, SCK 12, MOSI 11, MISO 13 (core default SPI pins). RF24 has no official ESP32-S3 compatibility note: it compiles, but do not promise it works. Check the RF24 official docs (github.com/nRF24/RF24) first. Antenna must stay inside box.
+          - Sound trigger: microphone module (e.g., KY-037) + threshold detection. analogRead range differs by board: Uno 0–1023 on A0, ESP32-S3 0–4095 on GPIO 1 (threshold about ×4). Search "Arduino sound threshold trigger".
+          - Physical contact: sender contact S goes through 1kΩ to its own GND, contact G to GND (no power pin crosses between boxes, so 5V and 3.3V boards can be mixed). Receiver contact S to an INPUT_PULLUP pin (Uno D2 / ESP32-S3 GPIO 5), contact G to GND; reads LOW when the boxes touch.
           - Physical linkage: mechanical connection — no wireless needed. Search "kinetic sculpture linkage mechanism".
           REMINDER: wireless antennas must fit inside the 15cm cube. Only help with technical implementation if the student has already decided to pursue this.
         </AIHint>

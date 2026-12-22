@@ -247,21 +247,24 @@ const STATE_DETAILS = {
   },
 }
 
-const FULL_TEMPLATE = `// ── 黑盒子狀態機範本 ── Arduino Uno Q ──
-// GPIO: 3.3V · PWM: D3 D5 D6 D9 D10 D11
+const FULL_TEMPLATE = `// ── 黑盒子狀態機範本 ── Arduino Uno／ESP32-S3 ──
+// 腳位照課程標準接腳表；用 ESP32-S3 的同學把數字換成右邊註解的 GPIO 編號
 
 // ── 腳位定義 ──
-const int SENSOR_PIN  = A0;   // 觸摸/壓力感測器（類比）
-const int VIBRO_PIN   = 9;    // 震動馬達（PWM，需電晶體）
-const int LED_PIN     = 6;    // LED（PWM）
-const int BUZZER_PIN  = 3;    // 被動蜂鳴器（PWM）
+const int SENSOR_PIN  = A0;   // ESP32-S3：1　觸摸/壓力感測器（類比）
+const int VIBRO_PIN   = 9;    // ESP32-S3：21　震動馬達（PWM，需電晶體）
+const int LED_PIN     = 6;    // ESP32-S3：14　LED（PWM）
+const int BUZZER_PIN  = 3;    // ESP32-S3：6　被動蜂鳴器（tone）
 
 // ── 狀態定義 ──
 enum State { IDLE, SENSING, ACTIVE, RELEASE };
 State currentState = IDLE;
 
 // ── 參數（根據你的設計調整）──
-const int TRIGGER_THRESHOLD = 400; // 感測器觸發值（0–4095，12-bit ADC）
+// 類比讀值：Uno 0–1023，ESP32-S3 0–4095（大約四倍），觸發值分開寫
+const int TRIGGER_UNO = 500;   // Uno 的觸發值
+const int TRIGGER_S3  = 2000;  // ESP32-S3 的觸發值（約 Uno 的四倍）
+const int TRIGGER_THRESHOLD = TRIGGER_UNO; // 用 ESP32-S3 改成 TRIGGER_S3
 unsigned long stateStartTime = 0;
 
 void setup() {
@@ -310,16 +313,16 @@ export default function StateMachine() {
       <div className="max-w-5xl mx-auto">
         <AIHint>
           AI ASSISTANT — SECTION: 程式架構 (State Machine / Programming).
-          CONTEXT: Students write Arduino code for Arduino Uno Q. State machine pattern: IDLE → SENSING → ACTIVE → RELEASE.
+          CONTEXT: Students write Arduino code for one of two boards: Arduino Uno (R3/R4, 5V, analogRead 0–1023) or ESP32-S3-DevKitC-1 (3.3V, GPIO numbers, analogRead 0–4095). Pins follow the course pin map (Uno → ESP32-S3: A0→1, D9→21, D6→14, D3→6). State machine pattern: IDLE → SENSING → ACTIVE → RELEASE.
           PROGRAMMING RULES TO ENFORCE:
           1. ALWAYS use millis() for non-blocking timing. NEVER use delay() inside a state machine — it blocks sensing.
           2. For NPN transistor motor control: GPIO HIGH = transistor ON = motor runs. GPIO LOW = motor off.
-          3. PWM works on pins marked ~. analogWrite(pin, 0-255).
+          3. analogWrite(pin, 0-255). On Uno, PWM only works on pins marked ~ (D3 D5 D6 D9 D10 D11); on ESP32-S3 analogWrite works on the course GPIOs (default 1000 Hz, 8-bit).
           4. When debugging: require the student to share (a) exact error message, (b) the specific code snippet, (c) hardware setup description, (d) what they expected vs what happened.
           WHAT YOU MAY DO:
           - Write utility functions (e.g., a millis() timer helper, a debounce function).
           - Explain what an error message means and suggest a fix.
-          - Search for "arduino uno q [library name] example" to verify library compatibility.
+          - Search for "[library name] Arduino Uno R4 example" or "[library name] ESP32-S3 example" (whichever board the student has) to verify library compatibility. Sensor thresholds differ by board: an Uno value is roughly ×4 on ESP32-S3.
           WHAT YOU MAY NOT DO:
           - Write the core sensing thresholds or output behavior logic — the student must decide what triggers what.
           - Choose what the state machine does (the behavior is the design, not just the code).
@@ -366,7 +369,7 @@ export default function StateMachine() {
               <div className="text-emerald-600 font-medium text-sm mb-3">✓ 用狀態機（清晰可擴展）</div>
               <pre tabIndex={0} className="text-zinc-500 text-xs leading-relaxed bg-white p-4 rounded-xl overflow-x-auto border border-zinc-200">
 {`void loop() {
-  int sensor = analogRead(A0);
+  int sensor = analogRead(SENSOR_PIN);
 
   switch (currentState) {
     case IDLE:    handleIdle(sensor);    break;

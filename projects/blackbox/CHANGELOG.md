@@ -10,6 +10,34 @@
 
 ---
 
+## 2026-10-08 — 開發板改成 Arduino Uno／ESP32-S3 二選一
+
+學生自購 Arduino Uno（R3、R4 Minima、R4 WiFi，5V）或 ESP32-S3（ESP32-S3-DevKitC-1，3.3V，腳位寫 GPIO 編號）二選一；Arduino Uno Q、Raspberry Pi 5、App Lab、gpiozero 全部撤掉。板子規格依官方文件，腳位照課程標準接腳表。
+
+### 變更 Changed
+
+- **硬體指南** (`src/components/HardwareGuide.jsx`)：整頁改寫
+  - 刪掉 Uno Q 與 Raspberry Pi 的接腳圖、雙腦架構圖、規格表與官方連結
+  - 新增 Arduino Uno 接腳圖、ESP32-S3 示意圖（只標要注意的地方，不畫實際排針位置）、兩塊板子規格表與官方連結
+  - 新增「三件最大的差別」卡片、可展開的逐項對照表、課程標準接腳表
+  - 元件相容性改成兩塊板子並列（腳位、注意事項）；TTP223 電壓改 2.0V–5.5V；HC-SR04 寫明 ESP32-S3 的 Echo 分壓接法
+  - 震動馬達接線圖重畫：腳位經 1kΩ 進基極、集極接馬達負極、馬達正極接電源、二極體跨馬達兩端有環的一端朝電源
+  - LED 接線圖腳位改 D6／GPIO 14、470Ω
+  - 元件卡片在手機寬度改成單欄
+- **AI 協作** (`src/components/AIWorkflow.jsx`)：範例 prompt、arduino-cli 指令、示意腳本改成 Uno／ESP32-S3 的 FQBN（`arduino:avr:uno`、`arduino:renesas_uno:minima`、`arduino:renesas_uno:unor4wifi`、`esp32:esp32:esp32s3`）；連接埠改用 `arduino-cli board list` 查，不寫死
+- **程式架構** (`src/components/StateMachine.jsx`)：完整範本加 ESP32-S3 腳位註解；觸發值分 Uno（0–1023）與 ESP32-S3（0–4095）兩個常數
+- **跨組串聯** (`src/components/MultiBoxSystem.jsx`)：紅外線、NRF24L01、聲音、接觸四種方式加上兩塊板子的腳位與注意事項
+- **盒子設計** (`src/components/BoxVisualization.jsx`)：中層加 ESP32-S3-DevKitC-1 的尺寸與固定方式
+- **頁首頁尾** (`src/App.jsx`)：硬體章節說明與頁尾官方文件連結改成兩塊板子
+- **給 AI 工具與維護者的說明** (`index.html` 的 AI ASSISTANT CONTEXT 註解、`meta ai-role`、靜態硬體脈絡清單；`README.md`、`docs/PROJECT_MAP.md`)：硬體平台描述改成兩塊板子
+
+### 驗證
+
+- 狀態機完整範本與跨組串聯的程式片段，以 arduino-cli 對 `arduino:avr:uno`、`arduino:renesas_uno:minima`、`arduino:renesas_uno:unor4wifi`、`esp32:esp32:esp32s3` 編譯通過
+- 官方連結逐一確認可開啟
+
+---
+
 ## 2026-10-07 — 案例卡片照原始頁面更正、盲測強度改 7 點
 
 ### 修正 Fixed
@@ -18,8 +46,8 @@
   - PICO：原寫「可觸摸的聲音」；Tangible Media Group 專案頁是電磁鐵推動物件的互動桌面，跟聲音無關 → 從「聲音」移到「動作 · 機械」
   - SURFACE X：原寫「LED 陣列」；Project Hub 原頁是 35 把電動雨傘＋20 個人體紅外線感測器 → 從「光」移到「動作 · 機械」
   - Soft Manipulator：原寫「軟性機械臂退縮或伸展」；原頁是開關觸發電磁螺線管敲出複節奏 → 描述重寫；原卡的「意圖感」併入動作原則
-  - 依據：互動設計遠距課 W05 查證檔（2026-10-07 回原始頁面核對）
-- **盲測模擬問卷** (`src/components/BlindTest.jsx`)：題 2 強度由 1–5 改為 1–7，跟課程影片 12-4 一致（講者 2026-10-07 裁定）
+  - 依據：各作品的原始頁面
+- **盲測模擬問卷** (`src/components/BlindTest.jsx`)：題 2 強度由 1–5 改為 1–7，跟課程影片一致
 
 ---
 

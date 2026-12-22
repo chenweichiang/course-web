@@ -97,8 +97,9 @@
 
 ### `HardwareGuide.jsx`
 - **章節**：03 硬體
-- **內容**：Arduino Uno Q（3.3V GPIO）與 Raspberry Pi 5 規格、接線、相容性
-- **重要 fact**：Arduino Uno Q 是 3.3V GPIO，**不是** 5V 像傳統 Uno
+- **內容**：Arduino Uno（R3／R4，5V）與 ESP32-S3-DevKitC-1（3.3V）二選一：三件最大差別、逐項對照表、各自的規格與官方連結、課程標準接腳表、元件相容性（兩塊並列）
+- **重要 fact**：ESP32-S3 腳位 3.3V 且不耐 5V；類比讀值 Uno 0–1023、ESP32-S3 0–4095；R4 每腳只有 8mA
+- **修改要點**：板子規格依官方文件；`PIN_MAP` 是全課程共用的標準接腳表，課程影片用同一份，改這裡要同步影片
 
 ### `StateMachine.jsx`
 - **章節**：04 程式

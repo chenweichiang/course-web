@@ -36,7 +36,7 @@ const SECTIONS = [
     num: '03',
     navLabel: '硬體',
     label: '硬體指南',
-    summary: 'Arduino Uno Q（3.3V 雙核）與 Raspberry Pi 5 的規格、接線圖與元件相容性',
+    summary: 'Arduino Uno（R3／R4，5V）與 ESP32-S3（3.3V）二選一：規格、課程標準接腳表、接線圖與元件相容性',
     Component: HardwareGuide,
   },
   {
@@ -317,8 +317,8 @@ export default function App() {
               EXTERNAL DOCS ——
             </p>
             {[
-              { href: 'https://docs.arduino.cc/hardware/uno-q/', label: 'Arduino Uno Q 文件' },
-              { href: 'https://www.raspberrypi.com/documentation/', label: 'Raspberry Pi 文件' },
+              { href: 'https://docs.arduino.cc/hardware/uno-r4-minima/', label: 'Arduino Uno 文件' },
+              { href: 'https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide_v1.1.html', label: 'ESP32-S3 文件' },
               { href: 'https://tangible.media.mit.edu/projects/', label: 'MIT Tangible Media' },
             ].map(link => (
               <a

@@ -57,8 +57,8 @@ const LAYERS = [
     color: 'rgba(96, 165, 250, 0.15)',
     border: 'rgba(37, 99, 235, 0.6)',
     height: 60,
-    items: ['Arduino Uno（68.6 × 53.4mm）', '麵包板或洞洞板', '主要接線與排線管理'],
-    note: '建議用銅柱固定 Arduino，避免振動鬆脫',
+    items: ['Arduino Uno（68.6 × 53.4mm）或 ESP32-S3-DevKitC-1（62.74 × 25.40mm）', '麵包板或洞洞板', '主要接線與排線管理'],
+    note: 'Uno 建議用銅柱固定，避免振動鬆脫；ESP32-S3 沒有固定孔，用夾槽或插在固定好的小麵包板上',
   },
   {
     id: 'bot',
@@ -218,6 +218,7 @@ export default function BoxVisualization() {
               <div className="mono text-zinc-400 text-xs mb-3 tracking-widest">關鍵元件尺寸</div>
               {[
                 { name: 'Arduino Uno', size: '68.6 × 53.4 × ~18mm', pct: 68 },
+                { name: 'ESP32-S3-DevKitC-1', size: '62.74 × 25.40mm', pct: 62 },
                 { name: '18650 × 2 電池盒', size: '~70 × 40 × 22mm', pct: 56 },
                 { name: '9V 電池盒', size: '~62 × 35 × 18mm', pct: 48 },
                 { name: 'USB 行動電源（薄型）', size: '~90 × 60 × 12mm', pct: 82 },
