@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>壓到哪，就停在哪：電磁鐵陣列實作說明</title>
+<meta name="author" content="江振維（Chenwei Chiang）">
+<link rel="canonical" href="https://course.interaction.tw/interactiondesign/magnet-array/">
+<meta property="og:title" content="壓到哪，就停在哪：電磁鐵陣列實作說明">
+<meta property="og:image" content="https://course.interaction.tw/interactiondesign/magnet-array/img/array.jpg">
+<link rel="icon" type="image/svg+xml" href="https://course.interaction.tw/favicon.svg">
+<meta name="description" content="每個人先做一顆壓到哪就停在哪的磁鐵按鈕，再拼成 8×8 的電磁鐵陣列。材料、列印檔、接線、程式與校正步驟。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@900&display=swap">
+<style>:root{--ink:#111;--sub:#555;--rule:#d0d0d0;--faint:#f3f3f3;--accent:#ff7a1a;--accent-ink:#943c00;--accent-fill:#ffe3cd;--measure:40rem;
+ --serif:"Noto Serif TC","Songti TC","PMingLiU",serif;--sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;--mono:"IBM Plex Mono","Noto Sans TC","PingFang TC","Microsoft JhengHei",monospace}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;scroll-padding-top:12px}
+body{margin:0;background:#fff;color:var(--ink);font:400 17px/1.85 var(--sans);line-break:strict;text-autospace:normal}
+a{color:inherit}:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.skip{position:absolute;left:-999px;top:0;background:#fff;padding:10px 14px;border:2px solid var(--ink);z-index:9}.skip:focus{left:12px;top:12px}
+.wrap{max-width:1160px;margin:0 auto;padding:0 clamp(20px,4vw,40px)}
+/* 首屏 */
+.hero{position:relative;height:100svh;min-height:640px;max-height:1100px;background:var(--accent);overflow:hidden;border-bottom:2px solid var(--ink)}
+.hero canvas{position:absolute;right:0;top:4%;width:76%;height:94%;touch-action:pan-y;outline-offset:-8px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.hero .t{position:absolute;left:clamp(20px,4.5vw,72px);top:clamp(24px,6vh,64px);pointer-events:none}
+.hero .b{position:absolute;left:clamp(20px,4.5vw,72px);bottom:clamp(24px,6vh,56px);width:17em}
+.kicker{font:500 14px/1.5 var(--mono);margin:0 0 14px}
+h1{font:900 clamp(44px,7.4vw,108px)/1.12 var(--serif);margin:0;font-synthesis:none}h1 span{display:block}
+.hero p{margin:0 0 18px}.acts{display:flex;gap:14px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;font:700 16px/1.2 var(--sans);color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:0;box-shadow:4px 4px 0 var(--ink);text-decoration:none;cursor:pointer;transition:transform .08s,box-shadow .08s}
+.btn:hover{transform:translate(1px,1px);box-shadow:3px 3px 0 var(--ink)}.btn:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink)}
+.plain{padding:56px 0 34px;border-bottom:2px solid var(--ink);background:var(--accent)}.plain h1{font-size:clamp(34px,5vw,64px)}.plain p{max-width:var(--measure);margin:16px 0 0}
+/* 目錄 */
+.toc{display:grid;grid-template-columns:repeat(4,1fr);gap:0 28px;padding-top:26px;padding-bottom:34px}
+.toc b{display:block;font:500 13px/1.4 var(--mono);color:var(--sub);padding-bottom:6px;border-bottom:1px solid var(--ink)}
+.toc a{display:flex;align-items:center;min-height:44px;font-weight:500;font-size:16px;line-height:1.4;text-decoration:none;border-bottom:1px solid var(--rule)}.toc a:hover{text-decoration:underline}
+/* 段落：左欄標題、右欄內容 */
+section{display:grid;grid-template-columns:14.5rem minmax(0,1fr);column-gap:3.2rem;padding:60px 0 44px;border-top:1px solid var(--ink)}
+section>h2{font:900 30px/1.35 var(--serif);margin:0;font-synthesis:none;grid-column:1;align-self:start;position:sticky;top:24px}h2 span{display:inline-block}section:has(>.full)>h2{position:static}
+.c{grid-column:2;min-width:0}.full{grid-column:1/-1;min-width:0}
+h3{font:700 20px/1.5 var(--sans);margin:40px 0 10px}.c>:first-child{margin-top:0}
+p,ol,ul,figcaption{max-width:var(--measure)}p{margin:0 0 16px}.small,figcaption{font-size:14.5px;color:var(--sub);line-height:1.75}
+figure{margin:26px 0 30px}figure img{display:block;width:100%;height:auto}figcaption{margin-top:10px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.scrollx{overflow-x:auto;-webkit-overflow-scrolling:touch}.hint{display:none;font:500 13px/1.5 var(--mono);color:var(--sub);margin:0 0 6px}.of>.hint{display:block}
+svg text{font-family:var(--sans)}svg .m{font-family:var(--mono)}.scrollx svg{display:block;width:100%;height:auto}
+.box{border:2px solid var(--ink);padding:18px 20px;margin:22px 0;max-width:calc(var(--measure) + 44px)}.box p:last-child,.note p:last-child,.box ul:last-child{margin-bottom:0}
+.note{border-left:6px solid var(--accent);padding:2px 0 2px 18px;margin:22px 0;max-width:calc(var(--measure) + 24px)}
+table{width:100%;border-collapse:collapse;font-size:15.5px;line-height:1.65;margin:0}.scrollx.tb{margin:16px 0 24px}
+th,td{text-align:left;vertical-align:top;padding:10px 14px 10px 0;border-bottom:1px solid var(--rule)}thead th{font:500 13px/1.5 var(--mono);color:var(--sub);border-bottom:1px solid var(--ink)}tbody th{font-weight:700;min-width:5.2em}
+td.num,th.num{font-family:var(--mono);white-space:nowrap;text-align:right;padding-right:4px;padding-left:14px}tr.sum td,tr.sum th{border-top:1px solid var(--ink);font-weight:700}
+.sw{display:inline-block;width:22px;height:8px;margin-right:8px;border:1px solid var(--ink);vertical-align:2px}
+code,pre{font-family:var(--mono);font-size:14px}code{background:var(--faint);padding:1px 5px}
+pre{background:#111;color:#eee;padding:18px 20px;overflow:auto;max-height:70vh;line-height:1.6;margin:0 0 18px;font-size:13.5px}pre code{background:none;padding:0;font-size:inherit}pre .cm{color:#b5b5b5}
+details{border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);margin:18px 0}details+details{margin-top:-19px}summary{cursor:pointer;font-weight:700;min-height:48px;padding:10px 0}details>pre{margin-top:4px}
+.dl a{font-family:var(--mono);font-size:14.5px;display:inline-block;padding:6px 0}
+ol.steps{padding-left:0;list-style:none;counter-reset:s var(--from,0);margin:14px 0 10px}
+ol.steps>li{counter-increment:s;position:relative;padding:18px 0 18px 3.4rem;border-top:1px solid var(--rule)}ol.steps>li::before{content:counter(s);position:absolute;left:0;top:15px;font:900 28px/1.3 var(--serif)}
+ol.steps>li>strong{display:block;font-size:18px}ol.steps p{margin:0 0 8px}
+ul{padding-left:1.2em;margin:0 0 18px}li{margin-bottom:7px}
+.boards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:22px 0}.boards figure{margin:0}.boards figcaption{font-size:14px;line-height:1.6;margin-top:8px}.boards b{display:block;color:var(--ink);font-size:15.5px}
+sup{line-height:0;font-size:.72em;white-space:nowrap}sup a{text-decoration:none;color:var(--sub);padding:9px 4px;margin:0 -2px}sup a:hover{color:var(--ink);text-decoration:underline}
+/* 滑桿與計算器 */
+.duty{display:flex;align-items:center;gap:16px;margin:14px 0;max-width:var(--measure)}.duty input{flex:1;accent-color:var(--ink);min-height:44px}.duty output{font:500 20px/1 var(--mono);min-width:3.4em;text-align:right}
+fieldset{border:0;padding:0;margin:20px 0 0}legend{font:700 16px/1.5 var(--sans);padding:0 0 8px}
+.calc{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px 18px;align-items:end}.calc label{display:flex;flex-direction:column;font-size:14px;line-height:1.5;color:var(--sub);gap:4px}
+.calc input,.calc select{font:500 16px/1.4 var(--mono);color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:0;padding:8px 10px;min-height:46px;width:100%}
+.out{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--ink);margin:24px 0 6px}.out div{padding:12px 12px 12px 0;border-bottom:1px solid var(--rule)}.out b{display:block;font:400 13px/1.5 var(--sans);color:var(--sub)}.out span{font:500 19px/1.4 var(--mono)}.out .hl span{color:var(--accent-ink)}
+.warn{list-style:none;padding:0;margin:12px 0 0}.warn li{border-left:6px solid var(--accent);padding:4px 0 4px 14px}
+footer{border-top:2px solid var(--ink);padding:44px 0 70px;font-size:14.5px;line-height:1.75}footer h2{font:900 24px/1.4 var(--serif);margin:0 0 14px}footer ol{max-width:none;columns:2;column-gap:3rem;padding-left:1.6em}footer li{break-inside:avoid;overflow-wrap:anywhere;margin-bottom:10px}footer p{max-width:var(--measure)}
+@media(max-width:980px){section{display:block;padding:44px 0 30px}section>h2{position:static;margin-bottom:18px;font-size:28px}.toc{grid-template-columns:1fr 1fr;row-gap:22px}.boards{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){.scrollx.w6 svg{min-width:560px}.scrollx.w6 img{min-width:760px}.scrollx.w8 svg{min-width:820px}.scrollx.w8 img{min-width:1200px}.scrollx.tb table{min-width:var(--tw,0)}footer ol{columns:1}.out{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){
+ table.st thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}table.st,table.st tbody{display:block}
+ table.st tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;padding:11px 0;border-bottom:1px solid var(--rule)}table.st th,table.st td{border:0;padding:0;grid-column:1/-1}table.st td:empty{display:none}
+ table.st th:has(~.num){grid-column:1;grid-row:1}table.st .num{grid-column:2;grid-row:1;padding:0}table.buy .num:not(.na)::after{content:" 元"}table.buy td:nth-child(3):not(:empty)::before{content:"搜尋字　";color:var(--sub);font-size:13px}table.st tr.sum{border-top:1px solid var(--ink)}table.st tr.sum>*{border:0}table.dl .num::before{content:"數量 "}
+ body{font-size:16px}.hero canvas{top:150px;width:100%;height:calc(100% - 340px)}.hero .b{right:20px;width:auto}.pair{grid-template-columns:1fr}ol.steps>li{padding-left:2.7rem}}
+@media(prefers-reduced-motion:reduce){.btn{transition:none}}
+@media print{.hero{height:auto;min-height:0;background:#fff}.hero canvas,.acts,.toc{display:none}.hero .t,.hero .b{position:static}section{display:block}pre{max-height:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到內容</a>
+<header class="hero">
+  <canvas id="arr" tabindex="0" role="application" aria-label="可以按的 64 顆磁鐵按鈕。用方向鍵選一顆，按住空白鍵往下壓，放開就停住。"></canvas>
+  <div class="t">
+    <p class="kicker">電磁鐵陣列　學生實作說明</p>
+    <h1><span>壓到哪，</span><span>就停在哪。</span></h1>
+  </div>
+  <div class="b">
+    <p>按住任何一顆試試看。每個人先做一顆，最後 64 顆拼成一片。</p>
+    <div class="acts"><a class="btn" href="#what">從一顆開始做</a><button class="btn" id="wave" type="button" aria-pressed="false">看波浪動畫</button></div>
+  </div>
+</header>
+
+<nav class="wrap toc" aria-label="本頁目錄">
+  <div><b>看懂</b><a href="#what">它怎麼動</a><a href="#inside">裡面有什麼</a><a href="#hold">為什麼停得住</a><a href="#pwm">PWM</a></div>
+  <div><b>準備</b><a href="#buy">要買的東西</a><a href="#print">列印零件</a></div>
+  <div><b>做一顆</b><a href="#build">組裝</a><a href="#wire">接線</a><a href="#code">程式</a><a href="#tune">試機與校正</a></div>
+  <div><b>接下去</b><a href="#grid">2×2 到 8×8</a><a href="#calc">線圈計算</a><a href="#trouble">不動的時候</a><a href="#refs">資料來源</a></div>
+</nav>
+
+<main class="wrap" id="main">
+
+<section id="what">
+  <h2>它怎麼動</h2>
+  <div class="c">
+    <p>一根磁鐵棒插在線圈裡，上面是手指按的帽子，可以上下移動大約 10 mm。上面的橘色畫面就是照這個規則動的。</p>
+    <div class="scrollx tb"><table>
+      <thead><tr><th>你做的事</th><th>磁鐵棒</th><th>線圈</th></tr></thead>
+      <tbody>
+        <tr><th>壓到一半，放手</th><td>停在那裡</td><td>沒有通電，靠摩擦停住</td></tr>
+        <tr><th>壓到底，放手</th><td>留在下面</td><td>沒有通電，下面的開關告訴程式「到底了」</td></tr>
+        <tr><th>在下面時再按一下，放手</th><td>升到最上面</td><td>通電 0.4 秒，把磁鐵推上去</td></tr>
+        <tr><th>什麼都不做</th><td>不動</td><td>沒有通電，不會發熱</td></tr>
+      </tbody>
+    </table></div>
+    <p>8×8 做好以後，程式還能把磁鐵棒拉下來，所以整片會自己起伏。程式能指定的只有最上面和最下面兩種位置，停在中間要靠手。每顆底下有一個感測器，程式隨時知道它停在幾毫米。</p>
+    <div class="box">
+      <p><strong>這份設計還沒有人做出實物。</strong>「會動」是用磁場計算和程式模擬得到的結果。請照這個順序：先做 1 顆，過了再做 2×2，都過了才買 64 顆的材料。做的時候量到什麼、哪裡跟這頁不一樣，記下來。</p>
+    </div>
+  </div>
+</section>
+
+<section id="inside">
+  <h2>裡面有什麼</h2>
+  <div class="c">
+    <p>從中間切開看。線圈繞在黑色骨架外面，磁鐵棒在骨架的孔裡上下滑。磁鐵上面黏一根黃銅推桿，推桿穿出骨架，頂著帽子。</p>
+    <figure><p class="hint">圖可以左右滑動</p>
+      <div class="scrollx w6"><a href="img/cut.jpg"><img src="img/cut.jpg" width="1500" height="1783" loading="lazy" alt="一顆磁鐵按鈕的剖面圖，由上到下：按壓帽、摩擦環、上擋片、推桿、線圈、緩衝墊、磁鐵棒、骨架、墊柱、開關、感測器，底座側邊有穿線孔。"></a></div>
+      <figcaption>電腦算圖，照零件的真實尺寸畫。點圖看大圖。</figcaption>
+    </figure>
+    <ul>
+      <li><strong>摩擦環</strong>：三片 0.8 mm 厚的彈片，從三個方向輕輕夾住推桿，放手以後磁鐵棒才不會掉下去。</li>
+      <li><strong>墊柱</strong>：把磁鐵和開關隔開 4 mm。開關的上蓋可能是會吸磁鐵的金屬，靠太近會被吸住。計算的結果是，沒有墊柱時吸力最多約 105 gf，線圈推不動；加了以後剩約 1 gf。</li>
+      <li><strong>緩衝墊</strong>：一個小 O 型環，磁鐵棒升到頂時由它撞上骨架，聲音比較小。</li>
+      <li><strong>感測器 49E</strong>：量磁場。磁鐵越低，磁場越強，程式用它換算高度。</li>
+    </ul>
+    <p class="small">gf 是公克重：1 gf 等於 1 公克的東西壓在手上的力。</p>
+    <figure style="max-width:520px"><img src="img/whiteboard.jpg" width="900" height="506" loading="lazy" alt="白板草圖：電磁鐵線圈裡插著 N 極朝上的磁鐵棒，下面有開關，ESP32 接 PWM 乘 8，再接到一排電磁鐵。"><figcaption>最早的白板草圖。線圈、磁鐵棒、開關、ESP32、PWM 都在，後來多了摩擦環和感測器。</figcaption></figure>
+    <h3>方向不用先算</h3>
+    <p>圖上畫的是 N 極朝上。線圈通電時也變成一根磁鐵，方向對了就把磁鐵棒往上推，反了就往下吸。繞線時不用先想，接好以後如果往下吸，把線圈的兩條線對調就好。只有一件事要先約好：<strong>全班的磁鐵要同一端朝上</strong>，拼成 8×8 時程式才算得準。</p>
+  </div>
+</section>
+
+<section id="hold">
+  <h2>為什麼停得住</h2>
+  <div class="c">
+    <div class="pair">
+      <figure style="margin-top:0"><img src="img/ring.jpg" width="1100" height="1100" loading="lazy" alt="摩擦環近拍：橘色圓環裡三片彈片夾住黃銅推桿。"></figure>
+      <div>
+        <p>線圈只會往上推或往下拉，不會讓東西停在半路。停住靠的是摩擦環。</p>
+        <p>夾太鬆，磁鐵棒會自己滑下去。夾太緊，線圈推不回頂端。中間有一段剛好的範圍，每一顆都要自己試。</p>
+        <p>所以摩擦環一次印 6 個，刻著 2 到 7，數字越大越緊。</p>
+      </div>
+    </div>
+    <figure style="max-width:640px"><div class="scrollx">
+      <svg viewBox="0 0 540 244" role="img" aria-labelledby="frT"><title id="frT">摩擦力的範圍：一顆時 5.8 到 17.8 gf 會動，裝成 8×8 時 9.9 到 17.8 gf，零錢測試通過代表在 13.3 到 17.7 gf 之間</title>
+        <g font-size="16"><text x="0" y="36">一顆會動</text><text x="0" y="90">8×8 會動</text><text x="0" y="144" font-weight="700">零錢測試</text></g>
+        <g stroke="#111" stroke-width="2"><rect x="190" y="15" width="264" height="30" fill="#fff"/><rect x="280" y="69" width="174" height="30" fill="#fff"/><rect x="355" y="123" width="97" height="30" fill="#ff7a1a"/></g>
+        <g class="m" font-size="15"><text x="183" y="36" text-anchor="end">5.8</text><text x="461" y="36">17.8</text><text x="273" y="90" text-anchor="end">9.9</text><text x="461" y="90">17.8</text><text x="348" y="144" text-anchor="end">13.3</text><text x="458" y="144">17.7</text></g>
+        <path d="M150,190H536" stroke="#111"/><g class="m" font-size="14" fill="#555" text-anchor="middle"><path d="M172,186v8" stroke="#111"/><text x="172" y="214">5</text><path d="M282,186v8" stroke="#111"/><text x="282" y="214">10</text><path d="M392,186v8" stroke="#111"/><text x="392" y="214">15</text><path d="M502,186v8" stroke="#111"/><text x="502" y="214">20</text></g><text x="326" y="238" text-anchor="middle" font-size="15">摩擦力（gf），越右邊越緊</text>
+      </svg></div>
+      <figcaption>這是用最不利的條件算的：磁鐵偏弱、線少繞一成、線圈熱到 60 °C、電壓低 5%。</figcaption>
+    </figure>
+    <h3>零錢測試</h3>
+    <p>不用買測力計。帽子上放 <strong>1 枚 10 元</strong>，磁鐵棒要停得住。再加 <strong>1 枚 5 元</strong>，要會滑下去。兩個都對，這個摩擦環就是你這顆要用的。</p>
+  </div>
+</section>
+
+<section id="pwm">
+  <h2>PWM</h2>
+  <div class="c">
+    <p>PWM 是讓開關很快地一開一關。這裡一秒 1000 次，每次「開」佔的比例叫工作週期。拉拉看，線圈拿到的平均電流會跟著變。</p>
+    <div class="duty"><label for="dutyR">工作週期</label><input id="dutyR" type="range" min="0" max="100" step="5" value="35" aria-describedby="dutyInfo"><output id="dutyO" for="dutyR">35%</output></div>
+    <figure><p class="hint">圖可以左右滑動</p><div class="scrollx w6"><svg id="pwmsvg" viewBox="0 0 640 160" role="img" aria-label="PWM 波形"></svg></div><figcaption id="dutyInfo" aria-live="polite"></figcaption></figure>
+    <p>做一顆時，推上去用 100%，等於直接全開。8×8 要把磁鐵棒拉下來時用 90%，落地輕一點。訊號由 PCA9685 這片板子產生，一片有 16 路，主板只要用兩條線就能指揮很多片。⁠<sup><a href="#s3" aria-label="來源 3">3</a></sup></p>
+  </div>
+</section>
+
+<section id="buy">
+  <h2>要買的東西</h2>
+  <div class="c">
+    <p>都是 2026 年 12 月 23 日在蝦皮看到的價格，不含運費。「搜尋字」直接貼到蝦皮就找得到。</p>
+    <div class="scrollx tb"><table class="st buy">
+      <thead><tr><th>材料</th><th>規格</th><th>搜尋字</th><th class="num">元</th></tr></thead>
+      <tbody>
+        <tr><th>磁鐵棒</th><td>Ø5×20 mm 圓柱，N35 就夠</td><td>強力磁鐵 圓形 D5*20</td><td class="num">20</td></tr>
+        <tr><th>漆包線</th><td>0.25 mm，一捲 100 g，夠繞 3 顆</td><td>漆包線 #33 0.25mm 100g</td><td class="num">200</td></tr>
+        <tr><th>黃銅圓棒</th><td>Ø3 mm，買 100 mm 自己鋸</td><td>黃銅圓棒 3mm</td><td class="num">33</td></tr>
+        <tr><th>開關</th><td>Omron <strong>B3F-1002</strong>，黃色按鈕，高 4.3 mm</td><td>B3F-1002</td><td class="num">5</td></tr>
+        <tr><th>感測器</th><td>49E，三支腳的小黑塊。多買 2 個備用</td><td>49E 線性霍爾 SS49E</td><td class="num">5</td></tr>
+        <tr><th>O 型環</th><td>內徑 3、線徑 1 mm，最少買 10 個</td><td>O型環 線徑1mm 內徑3</td><td class="num">20</td></tr>
+        <tr><th>主板</th><td>ESP32，38 針</td><td>ESP32 開發板 38針 Type-C</td><td class="num">170</td></tr>
+        <tr><th>擴充底板</th><td>38 針用，插上就能接杜邦線</td><td>ESP32 擴充板 38Pin</td><td class="num">55</td></tr>
+        <tr><th>PWM 板</th><td>PCA9685，16 路</td><td>PCA9685 16路 PWM</td><td class="num">100</td></tr>
+        <tr><th>驅動板</th><td>雙 D4184</td><td>D4184 觸發開關驅動模組</td><td class="num">32</td></tr>
+        <tr><th>二極體</th><td>1N5819</td><td>1N5819</td><td class="num">1</td></tr>
+        <tr><th>自復保險絲</th><td>0.25 A</td><td>PTC 自復保險絲 0.25A</td><td class="num">10</td></tr>
+        <tr><th>電阻</th><td>100 kΩ，1 顆</td><td>電阻 100K 1/4W</td><td class="num na">未查</td></tr>
+        <tr><th>變壓器</th><td>12 V 1 A</td><td>變壓器 12V1A</td><td class="num">90</td></tr>
+        <tr><th>電源轉接頭</th><td>5.5×2.1 mm 母座，鎖螺絲的</td><td>DC 母頭 免焊 5.5x2.1</td><td class="num">8</td></tr>
+        <tr><th>電線</th><td>杜邦線（公母、母母）、22 AWG 紅黑線（線圈用，AWG 是粗細，數字越小越粗）</td><td>杜邦線／22AWG 紅黑併線</td><td class="num">104</td></tr>
+        <tr class="sum"><th>一個人</th><td>不含沒查到的電阻</td><td></td><td class="num">853</td></tr>
+      </tbody>
+    </table></div>
+    <p>全班共用的另外約 572 元：PETG 線材 1 kg、AB 膠、3.0 mm 鑽頭、熱縮套管、熱熔膠條。</p>
+    <p>手邊還要有：三用電表、烙鐵和焊錫、電鑽、電子秤、熱熔膠槍、吹熱縮套管的熱風槍或打火機、鋸子、砂紙、膠帶、USB Type-C 線。繞線要一根 M3 牙條（約 100 mm）、2 個螺帽、2 片墊圈。</p>
+    <div class="boards">
+      <figure><img src="img/b_esp32.jpg" width="640" height="460" loading="lazy" alt="ESP32 主板"><figcaption><b>主板 ESP32</b>跑程式，插在底板上。</figcaption></figure>
+      <figure><img src="img/b_base.jpg" width="640" height="460" loading="lazy" alt="紫色擴充底板"><figcaption><b>擴充底板</b>把每支腳接出來，不用焊。</figcaption></figure>
+      <figure><img src="img/b_pca.jpg" width="640" height="460" loading="lazy" alt="PCA9685 PWM 板"><figcaption><b>PWM 板 PCA9685</b>產生控制訊號。</figcaption></figure>
+      <figure><img src="img/b_mos.jpg" width="640" height="460" loading="lazy" alt="雙 D4184 驅動板"><figcaption><b>驅動板 雙 D4184</b>用小訊號開關 12 V。</figcaption></figure>
+    </div>
+    <p class="small">這四張是電腦算圖，外形和印字依照片與電路板檔重畫。你買到的可能顏色或印字略有不同。</p>
+    <h3>線圈自己繞，還是請人繞</h3>
+    <p>蝦皮上現成的 12 V 線圈多半有鐵框或鐵殼，磁鐵棒可能會被吸住，不能直接換上去。做一顆就自己繞。做 2×2 以上，可以全班合買一台手搖繞線機（NZ-1 型，約 870～1,030 元）。骨架上半段的孔只有 3.1 mm，繞線機的軸穿不過去，要先用 M3 牙條夾住骨架再接上去。要做 64 顆，可以拿骨架檔去問線圈工廠，價格還沒問過。</p>
+  </div>
+</section>
+
+<section id="print">
+  <h2>列印零件</h2>
+  <div class="c">
+    <p>全部用 PETG，層高 0.2 mm，不用支撐。骨架不要用 PLA，線圈熱了它會變軟。檔案放在這頁旁邊的 <code>stl</code> 資料夾，點檔名就能下載，方向已經擺好。</p>
+    <div class="scrollx tb"><table class="st dl">
+      <thead><tr><th>檔案</th><th>零件</th><th>說明</th><th>數量</th></tr></thead>
+      <tbody>
+        <tr><td><a href="stl/base.stl" download>base.stl</a></td><th>底座</th><td>40×40 mm，底下有走線溝和感測器的槽</td><td class="num">1</td></tr>
+        <tr><td><a href="stl/bobbin.stl" download>bobbin.stl</a></td><th>骨架</th><td>站著印，線繞在外面</td><td class="num">1</td></tr>
+        <tr><td><a href="stl/top_flange.stl" download>top_flange.stl</a></td><th>上擋片</th><td>繞線前先黏到骨架上</td><td class="num">1</td></tr>
+        <tr><td><a href="stl/friction_rings.stl" download>friction_rings.stl</a></td><th>摩擦環</th><td>一次 6 個，試出鬆緊再決定用哪一個</td><td class="num">1 組</td></tr>
+        <tr><td><a href="stl/spacer.stl" download>spacer.stl</a></td><th>墊柱</th><td>很小，多印幾個備用</td><td class="num">1</td></tr>
+        <tr><td><a href="stl/cap.stl" download>cap.stl</a></td><th>按壓帽</th><td>頂面朝下</td><td class="num">1</td></tr>
+      </tbody>
+    </table></div>
+    <p>印好先做一件事：用 3.0 mm 鑽頭，<strong>用手轉</strong>，把骨架上端的孔通過一次。黃銅棒要能靠自己的重量滑下去。</p>
+  </div>
+</section>
+
+<section id="build">
+  <h2>組裝</h2>
+  <div class="c">
+    <div class="box"><p><strong>磁鐵很脆，也會夾手。</strong>一次只拿一顆，兩顆之間隔遠一點。磁鐵不要靠近烙鐵和熱風，超過 80 °C 磁力會變弱。⁠<sup><a href="#s8" aria-label="來源 8">8</a></sup></p></div>
+    <figure><p class="hint">圖可以左右滑動</p><div class="scrollx w6"><a href="img/explode.jpg"><img src="img/explode.jpg" width="1280" height="2000" loading="lazy" alt="所有零件由上到下排開：按壓帽、摩擦環、上擋片、線圈與骨架、推桿、緩衝墊、磁鐵棒、墊柱、開關、底座、感測器。"></a></div><figcaption>零件由上到下的順序。點圖看大圖。</figcaption></figure>
+    <ol class="steps">
+      <li><strong>先檢查磁鐵和開關</strong><p>跟同學借一顆，兩顆磁鐵要能頭尾相吸。只有側面會吸的，是充磁方向不對，退掉。再拿磁鐵靠近開關的上蓋，看會不會吸，記下來。</p></li>
+      <li><strong>繞線圈</strong><p>上擋片先黏在骨架上，等膠乾。M3 牙條穿過骨架中間的孔，上下各用墊圈和螺帽夾住，牙條的另一端夾進電鑽。</p><p>整捲漆包線先秤重。線頭從下擋片的缺口穿出去，留 10 cm，用膠帶貼好。電鑽慢慢轉，手捏著線來回排，一層一層往外繞。整捲<strong>少了約 33 g</strong> 就是繞夠了，大約 1,660 圈。收尾也留 10 cm，外面纏一圈膠帶。</p></li>
+      <li><strong>接出線頭，量電阻</strong><p>兩端用砂紙磨掉約 1 cm 的漆，磨到露出亮銅色，焊上 22 AWG 線，套熱縮套管。用電表量，約 25 Ω 就對了。低很多，表示繞的時候刮破漆，裡面短路了。</p></li>
+      <li><strong>做磁鐵棒</strong><p>黃銅棒鋸 29 mm，一端磨出小斜角。磁鐵朝上的那一面和黃銅棒的另一端用砂紙磨粗，用 AB 膠黏在正中央，放一晚。乾了以後從側面推推看，要黏得牢。O 型環套到黃銅棒根部。</p><p class="small">哪一端朝上：全班選一顆當標準，在它朝上的那端畫記號。用它<strong>沒有記號</strong>的那端去碰你的磁鐵，被吸住的那一端就是朝上的那端。</p></li>
+      <li><strong>裝感測器</strong><p>49E 有字的那面朝自己、腳朝下，由左到右是<strong>電源、地線、訊號</strong>。⁠<sup><a href="#s2" aria-label="來源 2">2</a></sup>拿三條母頭杜邦線（橘、棕、白），剪掉一頭，剝開焊到腳上，每支腳都套熱縮套管，不能互相碰到。另一頭的母頭留著插主板。底座翻過來，感測器<strong>有字的那面朝上</strong>，推進走線溝中間的小槽，推到底，用一點熱熔膠固定。腳往穿線孔那一側折，線從溝出去。</p></li>
+      <li><strong>裝開關和墊柱</strong><p>先用電表找出開關「按下才通」的那兩腳，用鉗子把腳夾直，各焊一條剪半的母頭杜邦線。底座上給腳和線過的洞只有 2 mm 見方，焊點要小，太粗的線穿不過去。開關從上面放進底座，線從底下的溝出來，再把墊柱放在按鈕上。</p></li>
+      <li><strong>合起來</strong><p>磁鐵棒從骨架下面穿上去，骨架坐進底座，先用膠帶固定，不要黏死。線圈的兩條線穿過底座側邊的孔。摩擦環和帽子等試機時再裝。</p></li>
+    </ol>
+  </div>
+</section>
+
+<section id="wire">
+  <h2>接線</h2>
+  <div class="full">
+    <figure><p class="hint">圖可以左右滑動</p><div class="scrollx w8"><a href="img/wire.jpg"><img src="img/wire.jpg" width="1900" height="1140" loading="lazy" alt="一顆按鈕的接線圖：按鈕、ESP32 與擴充底板、PCA9685、驅動板、二極體、自復保險絲、12 V 電源，下方有線的顏色對照。每一條線的接法在下面的表。"></a></div><figcaption>點圖看大圖。100 kΩ 電阻沒有畫在圖上，裝法在表的下面。</figcaption></figure>
+  </div>
+  <div class="c">
+    <div class="scrollx tb"><table class="st">
+      <thead><tr><th>從</th><th>接到</th><th>用途</th></tr></thead>
+      <tbody>
+        <tr><th>ESP32 的 3V3、GND</th><td>PWM 板的 VCC、GND</td><td>PWM 板的電</td></tr>
+        <tr><th>ESP32 的 21、22</th><td>PWM 板的 SDA、SCL</td><td>傳指令</td></tr>
+        <tr><th>ESP32 的 4</th><td>PWM 板的 OE</td><td>安全線，別條線鬆掉時也能把線圈關掉</td></tr>
+        <tr><th>PWM 板第 0 路的 PWM、GND</th><td>驅動板的 TRIG、GND</td><td>控制訊號</td></tr>
+        <tr><th>12 V 的＋、−</th><td>驅動板的 VIN＋、VIN−</td><td>線圈的電</td></tr>
+        <tr><th>驅動板 OUT＋</th><td>自復保險絲，再到線圈的一端</td><td>短路時會斷開。線圈一直通電時不一定會斷</td></tr>
+        <tr><th>驅動板 OUT−</th><td>線圈的另一端</td><td>線圈的電</td></tr>
+        <tr><th>二極體</th><td>跨在 OUT＋和 OUT−，<strong>有環的那端朝 OUT＋</strong></td><td>關掉線圈時保護驅動板</td></tr>
+        <tr><th>開關的兩條線</th><td>ESP32 的 27、GND</td><td>知道壓到底了</td></tr>
+        <tr><th>感測器：橘、棕、白</th><td>ESP32 的 3V3、GND、34</td><td>讀高度</td></tr>
+        <tr><th>100 kΩ 電阻</th><td>跨在 34 和 GND 之間</td><td>感測線鬆掉時，程式才看得出來</td></tr>
+      </tbody>
+    </table></div>
+    <h3>100 kΩ 電阻插在哪裡</h3>
+    <p>底板有一側是兩排插孔，ESP32 只用掉一排。先把 ESP32 拔起來，電阻的兩支腳彎成 ㄇ 字形，插進空的那排的 <code>P34</code> 和 <code>GND</code>，往兩排插孔中間的空位壓平，再把 ESP32 插回去。插不到底，就把電阻再壓低。金屬腳不要碰到旁邊的孔。</p>
+    <h3>通電前檢查</h3>
+    <ul>
+      <li><strong>驅動板的＋、−印在背面。</strong>翻過來看清楚再鎖線。</li>
+      <li><strong>二極體不能接反。</strong>接反等於讓 12 V 短路。</li>
+      <li><strong>OUT−不要碰到地線。</strong>OUT＋一直有 12 V，驅動板切斷的是 OUT− 那一邊。</li>
+      <li><strong>PWM 板上的 V＋空著。</strong>我們用不到，更不要接 12 V。</li>
+      <li><strong>底板的跳線帽放在 3.3 V。</strong>電源用印著 3V3 和 GND 的黑色針。外側三排彩色針哪一排是訊號、電源、地線，各家可能不同，先用電表量過再接。</li>
+    </ul>
+  </div>
+</section>
+
+<section id="code">
+  <h2>程式</h2>
+  <div class="c">
+    <ol class="steps">
+      <li><strong>裝好 Arduino IDE 的 ESP32 支援</strong><p>在開發板管理員搜尋 esp32，安裝 Espressif 的那一個。⁠<sup><a href="#s11" aria-label="來源 11">11</a></sup>開發板選 <code>ESP32 Dev Module</code>，連接埠選插上 USB 後多出來的那一個。沒有多出來，可能是線只能充電，或要裝 USB 晶片 CP2102 的驅動程式。</p></li>
+      <li><strong>裝函式庫</strong><p>在程式庫管理員安裝 <code>Adafruit PWM Servo Driver Library</code>。跳出視窗問要不要一起裝其他函式庫，選全部安裝。</p></li>
+      <li><strong>上傳</strong><p>下載 <a href="sketch/friction_one/friction_one.ino" download>friction_one.ino</a>，放進同名的資料夾打開，插 USB，上傳。這時先不要插 12 V。</p></li>
+      <li><strong>看主板說什麼</strong><p>打開「工具 → 序列埠監控視窗」，速率選 115200。出現 <code>PCA9685 not found</code>，表示 PWM 板的線沒接好。看完要關掉，不然高度顯示頁接不上。</p></li>
+    </ol>
+    <details><summary>看程式 friction_one.ino</summary><pre tabindex="0" aria-label="一顆的程式"><code><span class="cm">// 一顆電磁鐵（摩擦版，基本款），加一顆 49E 感測器，隨時知道磁鐵棒停在多高</span>
+<span class="cm">//</span>
+<span class="cm">// 按壓帽壓到哪就停在哪（靠摩擦停住，線圈平常不通電）。</span>
+<span class="cm">// 壓到底碰到開關＝在下面；再按一下、手放開的瞬間，線圈通電一下把磁鐵棒推回最上面。</span>
+<span class="cm">//</span>
+<span class="cm">// 接線（主板 ESP32）：</span>
+<span class="cm">//   擴充板 PCA9685：SDA 接 21、SCL 接 22、VCC 接 3V3、OE 接 4</span>
+<span class="cm">//   開關：一腳接 27、另一腳接 GND</span>
+<span class="cm">//   49E：VCC 接 3V3、GND 接 GND、輸出接 34</span>
+<span class="cm">//        （建議 34 和 GND 之間再接一顆 100 kΩ 電阻：感測線鬆掉時讀到 0，程式才看得出來）</span>
+<span class="cm">//</span>
+<span class="cm">// 序列埠（115200）送一個字母：</span>
+<span class="cm">//   c  校正，第一次使用一定要做：先放手讓程式推到頂，看到提示再把帽子壓到底。結果會記在板子裡，斷電不會忘</span>
+<span class="cm">//   p  開始／停止連續輸出，每 0.1 秒一行「毫秒,高度」，例：12345,6.8</span>
+<span class="cm">//   s  印一次現在的高度，例：高度 6.8</span>
+<span class="cm">// 高度的單位是毫米，0＝最低、10.1＝最高；nan＝不知道（沒校正過，或感測器沒接好）。數字開頭的那幾行才是資料。</span>
+#include &lt;Wire.h&gt;
+#include &lt;Adafruit_PWMServoDriver.h&gt;
+#include &lt;Preferences.h&gt;
+
+Adafruit_PWMServoDriver pwm;      <span class="cm">// 擴充板，預設位址 0x40</span>
+Preferences memory;               <span class="cm">// ESP32 裡斷電也不會忘的記憶</span>
+const int COIL      = 0;          <span class="cm">// 擴充板第 0 路</span>
+const int SW_PIN    = 27;         <span class="cm">// 開關</span>
+const int OE_PIN    = 4;          <span class="cm">// 擴充板的 OE：HIGH＝所有輸出關掉，不必靠 I²C，線鬆了也關得掉</span>
+const int SENSE_PIN = 34;         <span class="cm">// 49E 的輸出</span>
+
+const float UP_DUTY = 1.0;        <span class="cm">// 推上去時的工作週期（頂到擋塊太用力就調低）</span>
+const int   UP_MS   = 400;        <span class="cm">// 推上去通電多久（毫秒）。磁鐵棒約 20 毫秒就到頂，留長一點是等手移開</span>
+const int   REPRESS_MS = 300;     <span class="cm">// 剛壓到底、放鬆後這麼短時間內又壓下去，當成同一次</span>
+const float TOP_MM  = 10.1;       <span class="cm">// 最高的位置</span>
+const float DOWN_MM = 1.5;        <span class="cm">// 低於這個高度就算「在下面」</span>
+
+<span class="cm">// 磁鐵棒在 0、1、2 … 11 毫米高時，感測器那裡的磁場有多強（毫特斯拉）。用磁場軟體算的，不是量的</span>
+const float FIELD[12] = {16.38, 13.38, 11.09, 9.31, 7.91, 6.78, 5.87, 5.11, 4.49, 3.96, 3.52, 3.14};
+const float FIELD_TOP   = 3.48;   <span class="cm">// 頂到擋塊時（10.1 毫米）</span>
+const float FIELD_PRESS = 17.28;  <span class="cm">// 手壓到底、開關導通時（比 0 再低 0.25 毫米）</span>
+
+bool isDown = false;              <span class="cm">// 程式記得的狀態</span>
+bool wentDownThisPress = false;   <span class="cm">// 這一次按下是不是「壓到底」那一下</span>
+bool rawLast = false, stable = false;
+bool justPushed = false;          <span class="cm">// 剛推過，等著用高度確認有沒有真的上去</span>
+bool calibrating = false;         <span class="cm">// 校正到一半，等人壓到底</span>
+bool streaming = false;           <span class="cm">// 正在連續輸出</span>
+unsigned long changedAt = 0, releasedAt = 0, offSentAt = 0, sensedAt = 0, printedAt = 0, savedAt = 0;
+
+<span class="cm">// 感測器讀值（毫伏特）＝ zeroMv ＋ gain × 磁場。這兩個數字每顆都不同，由校正算出來。</span>
+<span class="cm">// 感測器或磁鐵裝反，gain 就是負的，不影響使用。gain 是 0＝還沒校正</span>
+float zeroMv = 0, gain = 0, savedZero = 0;
+float height = NAN;               <span class="cm">// 現在的高度</span>
+float topMv = 0;                  <span class="cm">// 校正時，在最上面讀到的值</span>
+
+<span class="cm">// ---------- 高度 ----------</span>
+
+float readMv() {                  <span class="cm">// 讀 32 次取平均，約 3 毫秒</span>
+  long sum = 0;
+  for (int k = 0; k &lt; 32; k++) sum += analogReadMilliVolts(SENSE_PIN);
+  return sum / 32.0;
+}
+
+bool sane(float mv) { return mv &gt; 1100 &amp;&amp; mv &lt; 2200; }   <span class="cm">// 49E 用 3.3 V 時，正常只會在這個範圍</span>
+
+float readHeight() {
+  float mv = readMv();
+  if (gain == 0 || !sane(mv)) return NAN;
+  float field = (mv - zeroMv) / gain;
+  int k = 0;                                 <span class="cm">// 在表裡找到磁場落在哪一格，再照比例算</span>
+  while (k &lt; 10 &amp;&amp; field &lt; FIELD[k + 1]) k++;
+  float h = k + (FIELD[k] - field) / (FIELD[k] - FIELD[k + 1]);
+  return constrain(h, 0.0, TOP_MM);
+}
+
+void saveCalibration() {
+  memory.putFloat("zero", zeroMv);
+  memory.putFloat("gain", gain);
+  savedZero = zeroMv;
+  savedAt = millis();
+}
+
+void finishCalibration() {        <span class="cm">// 人把帽子壓到底了：有上、下兩個讀值，就能算出 zeroMv 和 gain</span>
+  float mv = readMv();
+  if (digitalRead(SW_PIN) == HIGH) return;   <span class="cm">// 太快放開，等下一次再壓</span>
+  calibrating = false;
+  float g = (mv - topMv) / (FIELD_PRESS - FIELD_TOP);
+  if (!sane(mv) || !sane(topMv) || fabs(g) &lt; 5.8 || fabs(g) &gt; 13.5) {
+    Serial.println("校正失敗：檢查感測器接線，手不要碰帽子，再送一次 c");
+    return;
+  }
+  gain = g;
+  zeroMv = mv - gain * FIELD_PRESS;
+  saveCalibration();
+  Serial.println("校正完成");
+}
+
+<span class="cm">// 每次壓到底，高度一定是最低，拿來修正溫度造成的偏移。</span>
+<span class="cm">// 差太多（60 毫伏特）當作讀錯不理它；一次最多修 10，讀錯一次也壞不了多少</span>
+void fixZero() {
+  float mv = readMv();
+  if (gain == 0 || !sane(mv) || digitalRead(SW_PIN) == HIGH) return;
+  float diff = mv - (zeroMv + gain * FIELD_PRESS);
+  if (fabs(diff) &lt; 60) zeroMv += constrain(diff, -10.0, 10.0);
+}
+
+void watchHeight() {              <span class="cm">// 每 0.02 秒看一次高度</span>
+  float h = readHeight();
+  bool still = fabs(h - height) &lt; 0.5;       <span class="cm">// 跟上一次差不多＝停住了</span>
+  height = h;
+  if (!still || stable || rawLast) return;   <span class="cm">// 還在動、或手正壓著開關：先不下結論</span>
+  if (h &gt; DOWN_MM) isDown = false;           <span class="cm">// 有人把帽子拉上去了</span>
+  else if (justPushed) isDown = true;        <span class="cm">// 剛才沒推上去（手指擋著），它還在下面</span>
+  justPushed = false;
+}
+
+<span class="cm">// ---------- 線圈 ----------</span>
+
+void setCoil(float duty) {
+  duty = constrain(duty, 0.0, 1.0);
+  pwm.setPin(COIL, (uint16_t)(duty * 4095));   <span class="cm">// 0＝全關、4095＝全開</span>
+}
+
+void pushUp() {
+  setCoil(UP_DUTY);
+  digitalWrite(OE_PIN, LOW);      <span class="cm">// 要通電才打開輸出</span>
+  delay(UP_MS);
+  digitalWrite(OE_PIN, HIGH);     <span class="cm">// 先用 OE 關掉，I²C 斷線也有效</span>
+  setCoil(0);                     <span class="cm">// 推上去之後就關掉，靠摩擦停住</span>
+  delay(15);                      <span class="cm">// 等線圈的電流和磁場消失，再讀高度才準</span>
+  isDown = false;
+  justPushed = true;
+}
+
+<span class="cm">// ---------- 開關 ----------</span>
+
+void onPress() {                  <span class="cm">// 開關剛被按下</span>
+  if (calibrating) finishCalibration(); else fixZero();
+  justPushed = false;
+  if (!isDown) {                  <span class="cm">// 磁鐵棒原本在上面或中間，被手壓到底</span>
+    isDown = true;
+    wentDownThisPress = true;
+  } else if (millis() - releasedAt &lt; REPRESS_MS) {
+    wentDownThisPress = true;     <span class="cm">// 壓到底時手鬆了一下又壓回去，不算第二下</span>
+  }
+}
+
+void onRelease() {                <span class="cm">// 開關剛被放開（手指離開）</span>
+  releasedAt = millis();
+  if (wentDownThisPress) {        <span class="cm">// 壓到底的那一下放開：什麼都不做</span>
+    wentDownThisPress = false;
+  } else if (isDown) {            <span class="cm">// 在下面時又按了一下：手放開後推上去</span>
+    delay(50);
+    pushUp();
+  }
+}
+
+<span class="cm">// ---------- 主程式 ----------</span>
+
+void setup() {
+  pinMode(SW_PIN, INPUT_PULLUP);  <span class="cm">// 平常讀到 HIGH，按下讀到 LOW</span>
+  pinMode(OE_PIN, OUTPUT); digitalWrite(OE_PIN, HIGH);
+  Serial.begin(115200);
+  if (!pwm.begin()) { Serial.println("PCA9685 not found"); while (true) delay(100); }   <span class="cm">// 找不到擴充板就停在這裡</span>
+  pwm.setPWMFreq(1000);
+  setCoil(0);
+  memory.begin("rod");
+  zeroMv = savedZero = memory.getFloat("zero", 0);
+  gain = memory.getFloat("gain", 0);
+  height = readHeight();
+  if (isnan(height)) pushUp();    <span class="cm">// 不知道在哪裡：推上去一次，讓狀態確定</span>
+  else isDown = height &lt; DOWN_MM; <span class="cm">// 知道在哪裡：不用動它</span>
+}
+
+void loop() {
+  bool raw = (digitalRead(SW_PIN) == LOW);
+  if (raw != rawLast) { rawLast = raw; changedAt = millis(); }
+  if (millis() - changedAt &gt; 20 &amp;&amp; raw != stable) {   <span class="cm">// 穩定 20 毫秒才算數（去彈跳）</span>
+    stable = raw;
+    if (stable) onPress(); else onRelease();
+  }
+  if (millis() - offSentAt &gt; 100) {   <span class="cm">// 每 0.1 秒再送一次「關」：萬一上次訊號沒送到，線圈也不會一直通電</span>
+    setCoil(0);
+    offSentAt = millis();
+  }
+  if (millis() - sensedAt &gt; 20) { sensedAt = millis(); watchHeight(); }
+
+  char cmd = Serial.available() ? Serial.read() : 0;
+  if (cmd == 'c') {
+    pushUp();
+    topMv = readMv();
+    calibrating = true;
+    Serial.println("校正：請把帽子壓到底，停一下再放開");
+  }
+  if (cmd == 'p') streaming = !streaming;
+  if (cmd == 's') { Serial.print("高度 "); Serial.println(height, 1); }
+  if (streaming &amp;&amp; millis() - printedAt &gt;= 100) {
+    printedAt = millis();
+    Serial.print(printedAt); Serial.print(','); Serial.println(height, 1);
+  }
+  <span class="cm">// 修正過的 zeroMv 偶爾才存：最快 10 分鐘一次，而且要差 3 毫伏特以上。那塊記憶能寫的次數有限</span>
+  if (fabs(zeroMv - savedZero) &gt; 3 &amp;&amp; millis() - savedAt &gt; 600000UL) saveCalibration();
+}</code></pre></details>
+    <p class="small">用 esp32 套件 4.0.0 版編譯通過，沒有警告。Arduino Uno 沒有試過，腳位和電壓也不同，不要直接換。</p>
+  </div>
+</section>
+
+<section id="tune">
+  <h2><span>試機</span><span>與校正</span></h2>
+  <div class="c">
+    <p>先插 USB，再插 12 V。關的時候反過來。下面的順序不要換。</p>
+    <ol class="steps">
+      <li><strong>試方向</strong><p>12 V 插好以後，按一下主板上的 <strong>EN</strong> 鍵重新開機，看磁鐵棒往哪邊動。往上跳就對了。往下吸，就拔掉 12 V，把線圈的兩條線對調，插回去再按一次 EN。校正過以後，開機就不會再跳，所以這一步要先做。</p></li>
+      <li><strong>選摩擦環</strong><p>從 2 號開始。摩擦環<strong>有凹口的那面朝下</strong>，套在上擋片外圍，彈片在上面。帽子先套著，不要黏。做<a href="#hold">零錢測試</a>：放 1 枚 10 元停得住，再加 1 枚 5 元會滑下去。不對就換下一號。先不要黏，明天還要再測一次。</p></li>
+      <li><strong>按按看</strong><p>壓一半放手，要停住。壓到底，要留在下面。再按一下放手，要升到頂。</p></li>
+      <li><strong>校正感測器</strong><p>用電腦的 Chrome 打開 <a href="height.html">高度顯示</a>，按「接上主板」，再按「校正」。<strong>手先離開</strong>，等它推到頂。看到提示，把帽子壓到底，停一下再放開。以後換過感測器、磁鐵或重裝底座，要再校正一次。</p></li>
+      <li><strong>對一下高度</strong><p>剪幾片有缺口的厚紙板，卡在帽子和摩擦環之間，疊成大約 2 mm、5 mm，用尺量準。紙板越厚，磁鐵棒停得越高。看畫面上的數字差多少，記下來。</p></li>
+      <li><strong>隔天再測一次</strong><p>塑膠彈片壓久了會變鬆。實驗資料裡，PETG 受壓 3 小時，力量就少了 10～16%。⁠<sup><a href="#s15" aria-label="來源 15">15</a></sup>變鬆就換大一號。確定以後，摩擦環點三點膠固定，帽子也黏好。</p></li>
+    </ol>
+    <h3>感測器準到什麼程度</h3>
+    <p>模擬的結果是，剛校正完，低的地方最多差 0.3 mm，靠近頂端最多差 0.8 mm。磁鐵離得越遠，磁場變化越小，所以高處比較不準。溫度差 10 °C、又還沒按過的時候，頂端可能差到 4 mm；壓到底幾次以後，差距會縮到約 2 mm，因為程式每次都會拿最低點重新對準。</p>
+  </div>
+</section>
+
+<section id="grid">
+  <h2>2×2 到 8×8</h2>
+  <div class="full">
+    <figure><img src="img/array.jpg" width="1900" height="1267" loading="lazy" alt="64 顆磁鐵按鈕排成 8×8，裝在有四支銅柱腳的木板上。"><figcaption>底座一個接一個貼緊，每顆間距 40 mm，整片 32 cm 見方。木板要鑽 64 個孔讓線往下走。</figcaption></figure>
+  </div>
+  <div class="c">
+    <h3 style="margin-top:0">多了什麼</h3>
+    <p>一顆的驅動板只能往上推。要讓程式把磁鐵棒拉下來，線圈的電流得反過來，所以換成 TB6612FNG，一片管 2 顆。按鈕本身一樣，接線有兩個地方要先改：</p>
+    <ul>
+      <li><strong>二極體不要帶過來。</strong>它留在一顆版的驅動板上。8×8 的電流會反過來走，線圈兩端如果還接著二極體，等於短路，驅動板會壞。</li>
+      <li><strong>PCA9685 的 OE 空著。</strong>一顆版接在 ESP32 第 4 腳的那條線要拔掉，第 4 腳現在改接 TB6612 的 STBY。沒拔的話，那一排不會動。</li>
+    </ul>
+    <figure><p class="hint">圖可以左右滑動</p><div class="scrollx w8">
+      <svg viewBox="0 0 860 400" role="img" aria-labelledby="gdT"><title id="gdT">8×8 的組成：ESP32 用 I²C 指揮 8 片 PCA9685 和 5 片 MCP23017。PCA9685 控制 32 片 TB6612 推拉 64 個線圈，MCP23017 讀 64 個開關，4 片 CD74HC4067 把 64 個感測器接到 ESP32 的 4 支類比腳。</title>
+        <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#111"/></marker></defs>
+        <g fill="#fff" stroke="#111" stroke-width="2"><rect x="1" y="120" width="150" height="150"/><rect x="250" y="20" width="160" height="66"/><rect x="250" y="162" width="160" height="66"/><rect x="250" y="304" width="160" height="66"/><rect x="480" y="20" width="160" height="66"/></g>
+        <g fill="#ff7a1a" stroke="#111" stroke-width="2"><rect x="710" y="20" width="148" height="66"/></g><g fill="#fff" stroke="#111" stroke-width="2"><rect x="710" y="162" width="148" height="66"/><rect x="710" y="304" width="148" height="66"/></g>
+        <g text-anchor="middle" font-size="17" font-weight="700"><text x="76" y="190">ESP32</text><text x="330" y="48">PCA9685 ×8</text><text x="330" y="190">MCP23017 ×5</text><text x="330" y="332">CD74HC4067 ×4</text><text x="560" y="48">TB6612 ×32</text><text x="784" y="48">線圈 ×64</text><text x="784" y="190">開關 ×64</text><text x="784" y="332">感測器 ×64</text></g>
+        <g text-anchor="middle" font-size="13.5"><text x="76" y="213">主板</text><text x="330" y="70">產生訊號</text><text x="330" y="212">讀開關</text><text x="330" y="354">16 條併成 1 條</text><text x="560" y="70">推或拉，12 V</text><text x="784" y="70">往上、往下</text><text x="784" y="212">壓到底了沒</text><text x="784" y="354">停在多高</text></g>
+        <g fill="none" stroke="#111" stroke-width="2"><path d="M151,150H200V53H247" marker-end="url(#ar)"/><path d="M151,195H247" marker-end="url(#ar)" marker-start="url(#ar)"/><path d="M250,337H200V240H154" marker-end="url(#ar)"/><path d="M410,53H477" marker-end="url(#ar)"/><path d="M640,53H707" marker-end="url(#ar)"/><path d="M710,195H413" marker-end="url(#ar)"/><path d="M710,337H413" marker-end="url(#ar)"/></g>
+        <g class="m" font-size="13" fill="#555"><text x="172" y="112">I²C</text><text x="205" y="286">類比</text></g>
+      </svg></div></figure>
+
+    <h3>先做 2×2</h3>
+    <p>用同一支 8×8 程式，只接左上角 4 顆。沒接的板子，程式開機時會列出來，不影響這 4 顆；校正時其他 60 顆顯示失敗是正常的。模擬裡這樣接，4 顆各按 20 下、再跑波浪，都沒有出錯。</p>
+    <div class="scrollx tb"><table>
+      <thead><tr><th>零件</th><th>怎麼設定</th><th class="num">2×2</th><th class="num">8×8</th></tr></thead>
+      <tbody>
+        <tr><th>PCA9685</th><td>一片管一排，位址看下面的表</td><td class="num">2</td><td class="num">8</td></tr>
+        <tr><th>TB6612FNG</th><td>一片管同一排相鄰 2 顆</td><td class="num">2</td><td class="num">32</td></tr>
+        <tr><th>MCP23017</th><td>讀開關，位址看下面的表</td><td class="num">1</td><td class="num">5</td></tr>
+        <tr><th>CD74HC4067</th><td>一片管兩排的感測器</td><td class="num">1</td><td class="num">4</td></tr>
+        <tr><th>100 kΩ 電阻</th><td>GPIO 34、35、32、33 各一顆接到 GND，沒用到的也接</td><td class="num">4</td><td class="num">4</td></tr>
+        <tr><th>470 µF 25 V 電容</th><td>每排 12 V 的進線一顆</td><td class="num">2</td><td class="num">8</td></tr>
+        <tr><th>保險絲</th><td>每排 5 A，8×8 再加總保險絲 10 A</td><td class="num">2</td><td class="num">8＋1</td></tr>
+        <tr><th>12 V 電源</th><td>4 顆一起推約 2 A；8×8 程式限制最多 16 顆，約 7.5 A</td><td class="num">3 A</td><td class="num">17 A</td></tr>
+        <tr><th>3.3 V 降壓模組</th><td>LM2596S，只供感測器與 CD74HC4067</td><td class="num">0</td><td class="num">1</td></tr>
+      </tbody>
+    </table></div>
+    <h3>接線</h3>
+    <div class="scrollx tb"><table>
+      <thead><tr><th>哪一片</th><th>怎麼接</th></tr></thead>
+      <tbody>
+        <tr><th>全部小板</th><td>VCC 接 3.3 V，不要接 5 V。GND 全部接在一起。</td></tr>
+        <tr><th>PCA9685、MCP23017</th><td>SDA 接 21、SCL 接 22。</td></tr>
+        <tr><th>TB6612 的電</th><td>VM 接 12 V。<strong>PWMA、PWMB 接到 VCC</strong>，空著的話線圈都不會動。STBY 全部接在一起，接 ESP32 的 4。</td></tr>
+        <tr><th>TB6612 的訊號</th><td>一片管左右相鄰的 2 顆。左邊那顆用 A：訊號接 AIN1、AIN2，線圈接 AO1、AO2。右邊那顆用 B：訊號接 BIN1、BIN2，線圈接 BO1、BO2。</td></tr>
+        <tr><th>接 PCA9685 的哪一路</th><td>第 0 欄接第 0、1 路，第 1 欄接第 2、3 路，照這樣排到第 7 欄接第 14、15 路。前一個數字接 IN1，後一個接 IN2，都接印著 PWM 的那根針。</td></tr>
+        <tr><th>MCP23017</th><td>開關一腳接它，另一腳接 GND。每排左邊 7 顆照下面的表接。最右邊那顆全部改接最後一片（0x24）：第 0～6 排接 GPA0～6，第 7 排接 GPB0。GPA7 和 GPB7 原廠規定只能當輸出，空著。⁠<sup><a href="#s13" aria-label="來源 13">13</a></sup></td></tr>
+        <tr><th>CD74HC4067</th><td>S0～S3 接 16、17、18、19，EN 接 GND。SIG 和通道照下面的表。</td></tr>
+        <tr><th>降壓模組</th><td><strong>接感測器之前先用電表調到 3.3 V</strong>，調好在旋鈕上點膠。GND 和 ESP32 接在一起，＋不要接到 ESP32 的 3V3。</td></tr>
+      </tbody>
+    </table></div>
+    <p>排和欄都從 0 開始數，左上角是第 0 排第 0 欄。做 2×2 只要看前兩列。</p>
+    <figure><p class="hint">表可以左右滑動</p><div class="scrollx tb" style="--tw:600px"><table>
+      <thead><tr><th>排</th><th>PCA9685</th><th>要焊的位址點</th><th>開關接到 MCP23017</th><th>感測器接到 CD74HC4067</th></tr></thead>
+      <tbody>
+        <tr><th>0</th><td>0x40</td><td>不用焊</td><td>0x20 的 GPA0～6</td><td>SIG 接 34 那片，通道 0～7</td></tr>
+        <tr><th>1</th><td>0x41</td><td>A0</td><td>0x20 的 GPB0～6</td><td>34 那片，通道 8～15</td></tr>
+        <tr><th>2</th><td>0x42</td><td>A1</td><td>0x21 的 GPA0～6</td><td>35 那片，通道 0～7</td></tr>
+        <tr><th>3</th><td>0x43</td><td>A0、A1</td><td>0x21 的 GPB0～6</td><td>35 那片，通道 8～15</td></tr>
+        <tr><th>4</th><td>0x44</td><td>A2</td><td>0x22 的 GPA0～6</td><td>32 那片，通道 0～7</td></tr>
+        <tr><th>5</th><td>0x45</td><td>A0、A2</td><td>0x22 的 GPB0～6</td><td>32 那片，通道 8～15</td></tr>
+        <tr><th>6</th><td>0x46</td><td>A1、A2</td><td>0x23 的 GPA0～6</td><td>33 那片，通道 0～7</td></tr>
+        <tr><th>7</th><td>0x47</td><td>A0、A1、A2</td><td>0x23 的 GPB0～6</td><td>33 那片，通道 8～15</td></tr>
+      </tbody>
+    </table></div><figcaption>位址是板子的門牌號碼，每片要不一樣。PCA9685 板子角落有一排 A0～A5，用焊錫把要的那幾格接起來。⁠<sup><a href="#s4" aria-label="來源 4">4</a></sup>MCP23017 的 A0～A2 也是同樣的規則：0x20 全部接低電位，0x21 是 A0 接高電位，0x22 是 A1，0x23 是 A0 和 A1，0x24 是 A2。每家板子的做法不同，看板子上的印字。</figcaption></figure>
+    <div class="box">
+      <p><strong>這幾件事要有人看著做。</strong></p>
+      <ul>
+        <li>17 A 的電源供應器要接 110 V 市電，端子露在外面，請合格的人接線、蓋上蓋子。不想處理，就買 12 V 10 A 的成品變壓器。一顆版的免焊轉接頭有的只能走 3 A，不能沿用，要換撐得住 10 A 的接頭。</li>
+        <li>接 TB6612 之前，先用電表把電源調到 11.8～12.0 V。這種電源可以調到 13.8 V，超過 TB6612 的 13.5 V 上限。</li>
+        <li>13 片小板接好、還沒通電時，用電表量 SDA 到 VCC 的電阻。低於 1 kΩ，就把 MCP23017 板上的上拉電阻拆掉幾顆，不然訊號會不穩。</li>
+        <li>一顆線圈一直通電，不到 2 分鐘就熱到約 70 °C，塑膠會變軟。程式卡住 5 秒會自己重開並斷電，沒有人在場時還是要關掉 12 V。</li>
+        <li>12 V 的主線用 16 AWG 的粗線，不要用杜邦線。TB6612 的 GND 用粗線直接接回電源的 −，ESP32 的 GND 另外拉一條過去。</li>
+      </ul>
+    </div>
+    <h3>程式</h3>
+    <p>再裝一個函式庫 <code>Adafruit MCP23017 Arduino Library</code>，上傳 <a href="sketch/friction_grid/friction_grid.ino" download>friction_grid.ino</a>。第一次使用先校正：手不要碰，程式會把每一顆推上、拉下各量一次，幾秒鐘就好。用 <a href="height.html">高度顯示</a> 可以看 64 顆現在的形狀，也能開始波浪。</p>
+    <details><summary>看程式 friction_grid.ino</summary><pre tabindex="0" aria-label="8×8 的程式"><code><span class="cm">// 8×8 電磁鐵陣列（摩擦版＋H 橋＋高度感測），主板 ESP32，所有小板的 VCC 都接 3.3 V</span>
+<span class="cm">//</span>
+<span class="cm">// 手壓：壓到哪停哪；壓到底＝留在下面；再按一下、手放開＝推到最上面。</span>
+<span class="cm">// 每顆底座有一顆 49E 感測器，隨時知道磁鐵棒停在多高。</span>
+<span class="cm">//</span>
+<span class="cm">// 序列埠（115200）送一個字母：</span>
+<span class="cm">//   w  開始／停止波浪動畫（只有上、下兩種高度）</span>
+<span class="cm">//   c  校正，第一次使用一定要做：手不要碰，程式會把 64 顆全部推上、拉下各量一次，約 3 秒。結果記在板子裡，斷電不會忘</span>
+<span class="cm">//   p  開始／停止連續輸出，每 0.1 秒一行，用逗號隔開 65 個數字：毫秒,第 0 排第 0 欄,第 0 排第 1 欄,…,第 7 排第 7 欄</span>
+<span class="cm">//      例：12345,10.1,10.1,0.0,6.8,…</span>
+<span class="cm">//   s  印一次整面現在的形狀，8 行，一行一排，開頭是「第幾排:」，例：row0: 10.1 10.1 0.0 6.8 …</span>
+<span class="cm">// 高度的單位是毫米，0＝最低、10.1＝最高；nan＝不知道（沒校正過，或感測器沒接好）。數字開頭的那幾行才是連續輸出的資料。</span>
+<span class="cm">// 線圈正在通電的那一顆量不到，先印它要去的位置，斷電後再換成量到的。</span>
+<span class="cm">//</span>
+<span class="cm">// 接線：</span>
+<span class="cm">//   線圈  每顆接一路 TB6612FNG（一片模組 2 路），能正向（往上推）或反向（往下拉）通電。</span>
+<span class="cm">//         模組的 PWMA、PWMB 接 3.3 V；32 片的 STBY 全部接在一起，接到 ESP32 的 GPIO 4。</span>
+<span class="cm">//   驅動  8 片 PCA9685（0x40～0x47），第幾片就管第幾排；第 c 欄用通道 2c（IN1）和 2c+1（IN2）。</span>
+<span class="cm">//   開關  5 片 MCP23017（0x20～0x24），每顆開關接哪一腳看下面的對照表 SW_AT。</span>
+<span class="cm">//   49E   64 顆感測器和 4 片 CD74HC4067 用另外一片降壓模組供 3.3 V（主板的 3V3 不夠），GND 要跟主板接在一起。</span>
+<span class="cm">//         CD74HC4067 的 EN 接 GND。第 k 片管第 2k、2k+1 兩排，通道＝(排 % 2) × 8 ＋ 欄。</span>
+<span class="cm">//         4 片的 S0～S3 各自接在一起，接 GPIO 16、17、18、19；4 片的 SIG 分別接 GPIO 34、35、32、33。</span>
+<span class="cm">//         （建議每條 SIG 和 GND 之間再接一顆 100 kΩ 電阻：感測線鬆掉時讀到 0，程式才看得出來）</span>
+<span class="cm">//   I²C   SDA＝GPIO 21、SCL＝GPIO 22。</span>
+<span class="cm">// 排、欄、第幾片都從 0 開始數。</span>
+#include &lt;Wire.h&gt;
+#include &lt;Adafruit_PWMServoDriver.h&gt;
+#include &lt;Adafruit_MCP23X17.h&gt;
+#include &lt;Preferences.h&gt;
+
+Adafruit_PWMServoDriver drv[8] = {
+  Adafruit_PWMServoDriver(0x40), Adafruit_PWMServoDriver(0x41), Adafruit_PWMServoDriver(0x42), Adafruit_PWMServoDriver(0x43),
+  Adafruit_PWMServoDriver(0x44), Adafruit_PWMServoDriver(0x45), Adafruit_PWMServoDriver(0x46), Adafruit_PWMServoDriver(0x47)};
+Adafruit_MCP23X17 mcp[5];
+
+<span class="cm">// 開關接在哪裡：SW_AT[排][欄]。百位數＝第幾片 MCP23017，後兩位＝腳的編號（0～6＝GPA0～GPA6，8～14＝GPB0～GPB6）。</span>
+<span class="cm">// 例：213＝第 2 片（位址 0x22）的 13 號腳 GPB5。</span>
+<span class="cm">// 7 號（GPA7）和 15 號（GPB7）只能當輸出，不能接開關，所以每排最右邊那顆改接到第 4 片。</span>
+const int SW_AT[8][8] = {
+  {  0,   1,   2,   3,   4,   5,   6, 400},
+  {  8,   9,  10,  11,  12,  13,  14, 401},
+  {100, 101, 102, 103, 104, 105, 106, 402},
+  {108, 109, 110, 111, 112, 113, 114, 403},
+  {200, 201, 202, 203, 204, 205, 206, 404},
+  {208, 209, 210, 211, 212, 213, 214, 405},
+  {300, 301, 302, 303, 304, 305, 306, 406},
+  {308, 309, 310, 311, 312, 313, 314, 408}};
+
+const int MUX_S[4]   = {16, 17, 18, 19};    <span class="cm">// CD74HC4067 選通道的四隻腳</span>
+const int MUX_SIG[4] = {34, 35, 32, 33};    <span class="cm">// 4 片的 SIG</span>
+
+const int STBY_PIN = 4;             <span class="cm">// LOW＝所有線圈斷電。只有要通電時才拉高</span>
+const long I2C_HZ = 100000;         <span class="cm">// I²C 速度。64 顆用 100 kHz 就夠快，比較不怕線長和雜訊</span>
+
+const int N = 64;
+const int UP_MS_ANIM = 60;          <span class="cm">// 動畫往上推的時間（毫秒）：不到 30 毫秒就到頂，短一點線圈比較不熱</span>
+const int UP_MS_HAND = 400;         <span class="cm">// 手按的那一下往上推的時間：留長一點，等手指移開</span>
+const int DOWN_MS = 80;             <span class="cm">// 往下拉的時間</span>
+const float DOWN_DUTY = 0.9;        <span class="cm">// 往下拉的工作週期。0.5 只剩約四分之一的電流，拉不動；1.0 落地撞得比較重</span>
+const int MAX_ACTIVE = 16;          <span class="cm">// 同時通電最多幾顆（限制總電流，約 7.5 A）</span>
+const int DEBOUNCE_MS = 20;         <span class="cm">// 開關讀值穩定這麼久才算數（去彈跳）</span>
+const int UP_WAIT_MS = 80;          <span class="cm">// 手放開後等一下才往上推；這段時間又按下去，就當成還沒放開</span>
+const int SAME_PRESS_MS = 300;      <span class="cm">// 剛壓到底、鬆手後這麼短時間內又壓下去，算同一次</span>
+const int IGNORE_MS = 400;          <span class="cm">// 程式拉下來之後，這段時間不理開關（落地的撞擊不是手按的）</span>
+
+const float TOP_MM  = 10.1;         <span class="cm">// 最高的位置（毫米）</span>
+const float DOWN_MM = 1.5;          <span class="cm">// 低於這個高度就算「在下面」</span>
+
+<span class="cm">// 磁鐵棒在 0、1、2 … 11 毫米高時，自己那顆感測器那裡的磁場有多強（毫特斯拉）。用磁場軟體 magpylib 算的，不是量的</span>
+const float FIELD[12] = {16.38, 13.38, 11.09, 9.31, 7.91, 6.78, 5.87, 5.11, 4.49, 3.96, 3.52, 3.14};
+const float FIELD_TOP   = 3.48;     <span class="cm">// 頂到擋塊時（10.1 毫米）</span>
+<span class="cm">// 旁邊的磁鐵棒也會影響：隔 [幾排][幾欄] 的那一顆，在最低時多出多少磁場、每升高 1 毫米再加多少。一樣是算的。</span>
+<span class="cm">// 隔 3 格以上影響很小，不算</span>
+const float NEAR_LOW[3][3]  = {{0, -0.185, -0.054}, {-0.185, -0.116, -0.041}, {-0.054, -0.041, -0.022}};
+const float NEAR_STEP[3][3] = {{0, 0.0188, 0.0016}, {0.0188, 0.0063, 0.0010}, {0.0016, 0.0010, 0.0004}};
+
+<span class="cm">// 每一顆的狀態</span>
+bool isDown[N];                     <span class="cm">// 程式記得的位置：true＝在最下面</span>
+bool wentDown[N];                   <span class="cm">// 最近一次按下，是不是「從上面壓到底」的那一下</span>
+bool swRaw[N], swStable[N];         <span class="cm">// 開關這一刻的讀值、去彈跳後的讀值</span>
+bool upWait[N];                     <span class="cm">// 手放開了，等著往上推</span>
+bool byHand[N];                     <span class="cm">// 這次往上推是手按的（推久一點）還是動畫</span>
+int8_t pending[N];                  <span class="cm">// 排隊等著做的動作：+1 往上、-1 往下、0 沒有</span>
+int8_t active[N];                   <span class="cm">// 正在通電的方向，0＝沒通電</span>
+int pulseLen[N];                    <span class="cm">// 這次要通電多久</span>
+
+<span class="cm">// 時間一律記「什麼時候開始」，再用「現在減開始」去比。</span>
+<span class="cm">// millis() 大約 49.7 天會從 0 重新數，這樣寫，跨過去也不會算錯。</span>
+unsigned long swChanged[N], releasedAt[N], pulseStart[N], downAt[N];
+
+bool ignoring[N];                   <span class="cm">// 剛被程式拉下來，先不理開關</span>
+
+<span class="cm">// 每一顆的高度。感測器讀值（毫伏特）＝ zeroMv ＋ gain × 磁場。這兩個數字每顆都不同，由校正算出來。</span>
+<span class="cm">// 感測器或磁鐵裝反，gain 就是負的，不影響使用。gain 是 0＝還沒校正</span>
+float zeroMv[N], gain[N], savedZero[N];
+float avgMv[N];                     <span class="cm">// 最近幾次讀值的平均（已經扣掉鄰居的影響）</span>
+int seen[N];                        <span class="cm">// avgMv 是幾次的平均（最多算 8 次）；0＝重新開始</span>
+float height[N];                    <span class="cm">// 現在的高度（毫米），NAN＝不知道</span>
+bool checkMe[N];                    <span class="cm">// 剛通電動過，等著用高度確認有沒有真的到位</span>
+float fixLimit[N];                  <span class="cm">// 不是 0＝它剛到最低點，等著修正 zeroMv；數字是「差超過多少毫伏特就不信」</span>
+unsigned long offAt[N];             <span class="cm">// 線圈什麼時候關掉的</span>
+unsigned long savedAt = 0, printedAt = 0;
+bool streaming = false;             <span class="cm">// 正在連續輸出</span>
+Preferences memory;                 <span class="cm">// ESP32 裡斷電也不會忘的記憶</span>
+
+bool awake = false;                 <span class="cm">// STBY 現在是不是 HIGH</span>
+
+bool anim = false;
+unsigned long animT = 0;
+int animStep = 0;
+uint8_t goodPrescale = 0;           <span class="cm">// PCA9685 設定好之後的值，用來發現晶片是不是斷過電</span>
+
+<span class="cm">// ---------- 線圈 ----------</span>
+
+<span class="cm">// dir：+1 往上推、-1 往下拉、0 關掉。回傳 true＝晶片真的收到了</span>
+bool coilSet(int i, int dir, float duty) {
+  Adafruit_PWMServoDriver &amp;d = drv[i / 8];
+  int in1 = (i % 8) * 2, in2 = in1 + 1;
+  if (dir == 0) {                               <span class="cm">// 兩腳都全關</span>
+    bool a = d.setPWM(in1, 0, 4096) == 0;
+    bool b = d.setPWM(in2, 0, 4096) == 0;
+    return a &amp;&amp; b;
+  }
+  int ch = dir &gt; 0 ? in1 : in2;                 <span class="cm">// 沒通電時兩腳本來就都是關的，只要開其中一腳</span>
+  uint16_t t = (uint16_t)(constrain(duty, 0.0, 1.0) * 4095);
+  if (t &gt;= 4095) return d.setPWM(ch, 4096, 0) == 0;          <span class="cm">// 全開</span>
+  uint16_t on = (i * 64) % 4096;                <span class="cm">// 每顆錯開開始時間</span>
+  return d.setPWM(ch, on, (on + t) % 4096) == 0;
+}
+
+<span class="cm">// 叫 8 片 PCA9685 把全部通道關掉（寫進「全部通道一起關」的暫存器 0xFD），一片只要傳 3 個位元組</span>
+void allCoilsOff() {
+  for (int b = 0; b &lt; 8; b++) {
+    Wire.beginTransmission(0x40 + b);
+    Wire.write(0xFD);
+    Wire.write(0x10);
+    Wire.endTransmission();
+  }
+}
+
+void request(int i, int dir) { if (active[i] == 0) pending[i] = dir; }
+
+void offDone(int i, unsigned long now) {        <span class="cm">// 第 i 顆的線圈剛關掉：重新量它在哪裡</span>
+  offAt[i] = now;
+  checkMe[i] = true;
+  seen[i] = 0;
+  fixLimit[i] = isDown[i] ? 30 : 0;             <span class="cm">// 往下拉的話應該在最低點，也能拿來修正。可能沒拉到，所以管得比較嚴</span>
+}
+
+void servicePulses() {
+  unsigned long now = millis();
+  bool stuck = false;                           <span class="cm">// 有線圈一直關不掉</span>
+  int n = 0;
+  for (int i = 0; i &lt; N; i++) if (active[i]) n++;
+
+  for (int i = 0; i &lt; N; i++) {
+    unsigned long t = now - pulseStart[i];
+    if (active[i] &amp;&amp; t &gt;= (unsigned long)pulseLen[i]) {
+      if (coilSet(i, 0, 0)) { active[i] = 0; n--; offDone(i, now); }     <span class="cm">// 關成功才算數；沒成功，下一圈再關一次</span>
+      else if (t &gt;= (unsigned long)pulseLen[i] + 50) stuck = true;
+    }
+    if (!active[i] &amp;&amp; pending[i] &amp;&amp; n &lt; MAX_ACTIVE &amp;&amp; !stuck) {
+      int dir = pending[i];
+      pending[i] = 0;
+      if (!coilSet(i, dir, dir &gt; 0 ? 1.0 : DOWN_DUTY)) continue;   <span class="cm">// 晶片沒回應：當作沒做，狀態不變</span>
+      active[i] = dir; n++;
+      pulseStart[i] = now;
+      pulseLen[i] = dir &lt; 0 ? DOWN_MS : byHand[i] ? UP_MS_HAND : UP_MS_ANIM;
+      isDown[i] = dir &lt; 0;
+      fixLimit[i] = 0;
+      if (!isnan(height[i])) height[i] = dir &lt; 0 ? 0 : TOP_MM;       <span class="cm">// 先當它會到位，斷電後再量</span>
+      if (dir &lt; 0) { wentDown[i] = false; downAt[i] = now; ignoring[i] = true; }
+    }
+  }
+
+  <span class="cm">// 有線圈該通電才把 STBY 拉高；都不用通電，或有線圈關不掉，就拉低，全部斷電</span>
+  bool want = n &gt; 0 &amp;&amp; !stuck;
+  if (want != awake) {
+    digitalWrite(STBY_PIN, want ? HIGH : LOW);
+    awake = want;
+    if (!want) allCoilsOff();                   <span class="cm">// 順便再關一次：萬一剛才有哪個「關」沒送到</span>
+    if (stuck) Serial.println("PCA9685 no answer, all coils off");
+  }
+}
+
+bool coilsBusy() {                  <span class="cm">// 有沒有線圈正在通電，或排隊等著通電</span>
+  for (int i = 0; i &lt; N; i++) if (active[i] || pending[i]) return true;
+  return false;
+}
+
+<span class="cm">// ---------- 高度 ----------</span>
+
+<span class="cm">// 讀 4 片 CD74HC4067 的同一個通道，各讀 times 次取平均。一次 analogReadMilliVolts 只要不到 0.1 毫秒</span>
+void readChannel(int ch, int times, float mv[4]) {
+  for (int k = 0; k &lt; 4; k++) digitalWrite(MUX_S[k], (ch &gt;&gt; k) &amp; 1);
+  delayMicroseconds(10);                        <span class="cm">// 等切換器換好</span>
+  long sum[4] = {0, 0, 0, 0};
+  for (int t = 0; t &lt; times; t++) for (int b = 0; b &lt; 4; b++) sum[b] += analogReadMilliVolts(MUX_SIG[b]);
+  for (int b = 0; b &lt; 4; b++) mv[b] = sum[b] / (float)times;
+}
+
+int unitAt(int b, int ch) { return (b * 2 + ch / 8) * 8 + ch % 8; }     <span class="cm">// 第 b 片的第 ch 通道是哪一顆</span>
+
+void readAll(float out[N], int times) {         <span class="cm">// 64 顆全部讀一遍</span>
+  float mv[4];
+  for (int ch = 0; ch &lt; 16; ch++) {
+    readChannel(ch, times, mv);
+    for (int b = 0; b &lt; 4; b++) out[unitAt(b, ch)] = mv[b];
+  }
+}
+
+bool sane(float mv) { return mv &gt; 1100 &amp;&amp; mv &lt; 2200; }   <span class="cm">// 49E 用 3.3 V 時，正常只會在這個範圍</span>
+
+float nearField(int i) {            <span class="cm">// 附近 24 顆磁鐵棒加起來，在第 i 顆感測器那裡造成的磁場</span>
+  float sum = 0;
+  int r = i / 8, c = i % 8;
+  for (int y = max(r - 2, 0); y &lt;= min(r + 2, 7); y++) for (int x = max(c - 2, 0); x &lt;= min(c + 2, 7); x++) {
+    int j = y * 8 + x;
+    float h = !isnan(height[j]) ? height[j] : isDown[j] ? 0 : TOP_MM;   <span class="cm">// 不知道高度的，就用程式記得的上下</span>
+    if (j != i) sum += NEAR_LOW[abs(y - r)][abs(x - c)] + NEAR_STEP[abs(y - r)][abs(x - c)] * h;
+  }
+  return sum;
+}
+
+float toHeight(int i, float mv) {   <span class="cm">// mv 要先扣掉鄰居的影響</span>
+  if (gain[i] == 0) return NAN;
+  float field = (mv - zeroMv[i]) / gain[i];
+  int k = 0;                                    <span class="cm">// 在表裡找到磁場落在哪一格，再照比例算</span>
+  while (k &lt; 10 &amp;&amp; field &lt; FIELD[k + 1]) k++;
+  float h = k + (FIELD[k] - field) / (FIELD[k] - FIELD[k + 1]);
+  return constrain(h, 0.0, TOP_MM);
+}
+
+<span class="cm">// 手剛壓過、或程式剛拉過，高度一定是最低，拿來修正溫度造成的偏移。</span>
+<span class="cm">// 差太多（超過 limit 毫伏特）當作讀錯不理它；一次最多修 10，讀錯一次也壞不了多少</span>
+void fixZero(int i, float mv, float limit) {
+  float diff = mv - (zeroMv[i] + gain[i] * FIELD[0]);
+  if (fabs(diff) &lt; limit) zeroMv[i] += constrain(diff, -10.0, 10.0);
+}
+
+void useReading(int i, float mv) {  <span class="cm">// 第 i 顆剛讀到新的值</span>
+  if (active[i] || millis() - offAt[i] &lt; 15) return;     <span class="cm">// 自己的線圈有電（或剛關）時，讀值不準，不用</span>
+  if (gain[i] == 0 || !sane(mv)) { height[i] = NAN; seen[i] = 0; return; }   <span class="cm">// 沒校正過，或線鬆了：不知道</span>
+  mv -= gain[i] * nearField(i);                          <span class="cm">// 扣掉鄰居的影響</span>
+  if (seen[i] &gt; 0 &amp;&amp; fabs(mv - avgMv[i]) &gt; 8) {          <span class="cm">// 差很多：可能動了，也可能讀錯。這次先不算，下次重新平均</span>
+    seen[i] = 0;
+    return;
+  }
+  seen[i] = min(seen[i] + 1, 8);
+  avgMv[i] += (mv - avgMv[i]) / seen[i];
+  if (seen[i] &gt;= 4 &amp;&amp; !swRaw[i]) { fixZero(i, avgMv[i], fixLimit[i]); fixLimit[i] = 0; }
+
+  float h = toHeight(i, avgMv[i]);
+  bool still = fabs(h - height[i]) &lt; 0.5;                <span class="cm">// 跟上一次差不多＝停住了</span>
+  height[i] = h;
+  if (!still || swRaw[i] || swStable[i]) return;         <span class="cm">// 還在動、或手正壓著開關：先不下結論</span>
+  if (h &gt; DOWN_MM) isDown[i] = false;                    <span class="cm">// 有人把帽子拉上去了，或沒拉下來</span>
+  else if (checkMe[i]) isDown[i] = true;                 <span class="cm">// 剛才沒推上去（手指擋著），它還在下面</span>
+  checkMe[i] = false;
+}
+
+void scanHeights() {                <span class="cm">// 每圈讀一個通道（4 顆），約 3 毫秒，讀太多會拖慢開關。16 圈讀完 64 顆</span>
+  static int ch = 0;
+  float mv[4];
+  ch = (ch + 1) % 16;
+  readChannel(ch, 8, mv);
+  for (int b = 0; b &lt; 4; b++) useReading(unitAt(b, ch), mv[b]);
+}
+
+void saveCalibration() {
+  memory.putBytes("zero", zeroMv, sizeof(zeroMv));
+  memory.putBytes("gain", gain, sizeof(gain));
+  memcpy(savedZero, zeroMv, sizeof(zeroMv));
+  savedAt = millis();
+}
+
+<span class="cm">// 修正過的 zeroMv 偶爾才存：最快 10 分鐘一次，而且要有一顆差 3 毫伏特以上。那塊記憶能寫的次數有限</span>
+void saveSometimes() {
+  if (millis() - savedAt &lt; 600000UL || coilsBusy()) return;
+  for (int i = 0; i &lt; N; i++) if (fabs(zeroMv[i] - savedZero[i]) &gt; 3) { saveCalibration(); return; }
+}
+
+void moveAll(int dir) {             <span class="cm">// 64 顆全部往同一邊動，做兩次比較保險</span>
+  for (int k = 0; k &lt; 2; k++) {
+    for (int i = 0; i &lt; N; i++) { byHand[i] = false; request(i, dir); }
+    unsigned long t = millis();
+    while (coilsBusy() &amp;&amp; millis() - t &lt; 2000) servicePulses();
+    feedLoopWDT();                  <span class="cm">// 跟看門狗說程式沒有當掉</span>
+  }
+  delay(20);                        <span class="cm">// 等線圈的電流和磁場消失</span>
+}
+
+void calibrate() {
+  static float top[N], low[N];
+  Serial.println("校正中，手不要碰");
+  anim = false;
+  moveAll(+1); readAll(top, 64);
+  float nearTop[N]; for (int i = 0; i &lt; N; i++) nearTop[i] = nearField(i);
+  moveAll(-1); readAll(low, 64);
+  for (int i = 0; i &lt; N; i++) {     <span class="cm">// 每顆有上、下兩個讀值，就能算出 zeroMv 和 gain</span>
+    float fieldTop = FIELD_TOP + nearTop[i], fieldLow = FIELD[0] + nearField(i);
+    float g = (low[i] - top[i]) / (fieldLow - fieldTop);
+    if (!sane(top[i]) || !sane(low[i]) || fabs(g) &lt; 5.8 || fabs(g) &gt; 13.5) {
+      Serial.print("校正失敗：第 "); Serial.print(i / 8); Serial.print(" 排第 "); Serial.print(i % 8); Serial.println(" 欄");
+      continue;                     <span class="cm">// 這一顆保留原來的</span>
+    }
+    gain[i] = g;
+    zeroMv[i] = low[i] - g * fieldLow;
+  }
+  moveAll(+1);
+  saveCalibration();
+  Serial.println("校正完成");
+}
+
+void printStream() {                <span class="cm">// 一行 65 個數字</span>
+  if (!streaming || millis() - printedAt &lt; 100) return;
+  printedAt = millis();
+  Serial.print(printedAt);
+  for (int i = 0; i &lt; N; i++) { Serial.print(','); Serial.print(height[i], 1); }
+  Serial.println();
+}
+
+void printShape() {
+  for (int r = 0; r &lt; 8; r++) {
+    Serial.print("row"); Serial.print(r); Serial.print(':');
+    for (int c = 0; c &lt; 8; c++) { Serial.print(' '); Serial.print(height[r * 8 + c], 1); }
+    Serial.println();
+  }
+}
+
+<span class="cm">// ---------- 開關 ----------</span>
+
+void onPress(int i, unsigned long now) {
+  upWait[i] = false;
+  checkMe[i] = false;
+  fixLimit[i] = 0;
+  if (active[i] &gt; 0) pulseLen[i] = 0;           <span class="cm">// 正在往上推，手又壓到底：馬上停</span>
+  if (!isDown[i]) { isDown[i] = true; wentDown[i] = true; }          <span class="cm">// 從上面壓到底</span>
+  else if (now - releasedAt[i] &gt;= SAME_PRESS_MS) wentDown[i] = false; <span class="cm">// 本來就在下面：這是新的一下</span>
+}
+
+void onRelease(int i, unsigned long now) {
+  releasedAt[i] = now;
+  fixLimit[i] = 60;                             <span class="cm">// 手剛把它壓到底，現在一定在最低點</span>
+  seen[i] = 0;
+  if (isDown[i] &amp;&amp; !wentDown[i]) upWait[i] = true;
+}
+
+void readSwitches() {
+  uint16_t bits[5];
+  for (int b = 0; b &lt; 5; b++) bits[b] = mcp[b].readGPIOAB();         <span class="cm">// 一次讀 16 腳</span>
+  unsigned long now = millis();
+  for (int i = 0; i &lt; N; i++) {
+    int at = SW_AT[i / 8][i % 8];
+    bool raw = !((bits[at / 100] &gt;&gt; (at % 100)) &amp; 1);                <span class="cm">// 按下＝LOW</span>
+    if (raw != swRaw[i]) { swRaw[i] = raw; swChanged[i] = now; }
+    if (now - downAt[i] &gt;= IGNORE_MS) ignoring[i] = false;
+    if (now - swChanged[i] &gt; DEBOUNCE_MS &amp;&amp; raw != swStable[i]) {
+      swStable[i] = raw;
+      if (!ignoring[i]) { if (raw) onPress(i, now); else onRelease(i, now); }
+    }
+    if (upWait[i] &amp;&amp; !active[i] &amp;&amp; now - releasedAt[i] &gt;= UP_WAIT_MS) {
+      upWait[i] = false;
+      byHand[i] = !anim;
+      request(i, +1);
+    }
+  }
+}
+
+<span class="cm">// ---------- 動畫 ----------</span>
+
+void animate() {                    <span class="cm">// 波浪：每 0.25 秒往右移一欄，左半上、右半下</span>
+  if (!anim || millis() - animT &lt; 250) return;
+  animT = millis();
+  animStep++;
+  for (int i = 0; i &lt; N; i++) {
+    if (swRaw[i] || swStable[i]) continue;      <span class="cm">// 手正壓著：這顆先不動，免得記錯位置</span>
+    bool wantUp = ((i % 8 - animStep) % 8 + 8) % 8 &lt; 4;
+    byHand[i] = false;
+    if (wantUp &amp;&amp; isDown[i]) request(i, +1);
+    if (!wantUp &amp;&amp; !isDown[i]) request(i, -1);
+  }
+}
+
+<span class="cm">// ---------- 照顧小板 ----------</span>
+
+void setupSwitchChip(int b) {       <span class="cm">// 一片 MCP23017：0～6、8～14 當輸入並開內建上拉；7、15 設成輸出，不接線</span>
+  for (int p = 0; p &lt; 16; p++) mcp[b].pinMode(p, p % 8 == 7 ? OUTPUT : INPUT_PULLUP);
+}
+
+<span class="cm">// 每 50 毫秒照顧一片開關板、一片驅動板，輪流做。</span>
+<span class="cm">// 插頭鬆一下再接回，晶片會忘記設定，在這裡補回去，不用重開機</span>
+void checkBoards() {
+  static unsigned long last = 0;
+  static int k = 0;
+  if (millis() - last &lt; 50) return;
+  last = millis();
+  k = (k + 1) % 40;                                                   <span class="cm">// 40 是 5 和 8 的公倍數，每片都輪得到</span>
+
+  int m = k % 5;                                                      <span class="cm">// 開關板：重寫輸入與上拉的設定</span>
+  Wire.beginTransmission(0x20 + m); Wire.write(0x00); Wire.write(0x7F); Wire.write(0x7F); Wire.endTransmission();   <span class="cm">// 方向</span>
+  Wire.beginTransmission(0x20 + m); Wire.write(0x0C); Wire.write(0x7F); Wire.write(0x7F); Wire.endTransmission();   <span class="cm">// 上拉</span>
+
+  for (int i = 0; i &lt; N; i++) if (active[i]) return;                 <span class="cm">// 有線圈通電時，不去重設驅動板</span>
+  int d = k % 8;                                                      <span class="cm">// 驅動板：設定值不對就是斷過電，重設一次</span>
+  if (drv[d].readPrescale() != goodPrescale &amp;&amp; drv[d].begin()) drv[d].setPWMFreq(1000);
+}
+
+<span class="cm">// ---------- 開機 ----------</span>
+
+void setup() {
+  pinMode(STBY_PIN, OUTPUT);
+  digitalWrite(STBY_PIN, LOW);      <span class="cm">// 先讓所有線圈斷電</span>
+  for (int k = 0; k &lt; 4; k++) pinMode(MUX_S[k], OUTPUT);
+  Serial.setTxBufferSize(1024);     <span class="cm">// 要送的字先放這裡慢慢送，程式不用停下來等（要寫在 begin 前面）</span>
+  Serial.begin(115200);
+  Wire.begin(21, 22);               <span class="cm">// SDA、SCL</span>
+  Wire.setClock(I2C_HZ);
+  for (int b = 0; b &lt; 8; b++) {
+    if (!drv[b].begin()) { Serial.print("PCA9685 not found: 0x"); Serial.println(0x40 + b, HEX); continue; }
+    drv[b].setPWMFreq(1000);
+    goodPrescale = drv[b].readPrescale();
+  }
+  for (int b = 0; b &lt; 5; b++) {
+    if (!mcp[b].begin_I2C(0x20 + b)) { Serial.print("MCP23017 not found: 0x"); Serial.println(0x20 + b, HEX); continue; }
+    setupSwitchChip(b);
+  }
+  allCoilsOff();
+  memory.begin("grid");
+  memory.getBytes("zero", zeroMv, sizeof(zeroMv));
+  memory.getBytes("gain", gain, sizeof(gain));
+  memcpy(savedZero, zeroMv, sizeof(zeroMv));
+  for (int i = 0; i &lt; N; i++) height[i] = NAN;
+  static float mv[N];
+  readAll(mv, 32);
+  for (int k = 0; k &lt; 3; k++)       <span class="cm">// 每顆的高度要扣掉鄰居的影響，鄰居的高度也要先知道：重算三次就會準</span>
+    for (int i = 0; i &lt; N; i++) height[i] = sane(mv[i]) ? toHeight(i, mv[i] - gain[i] * nearField(i)) : NAN;
+  for (int i = 0; i &lt; N; i++) {
+    if (isnan(height[i])) { isDown[i] = true; request(i, +1); }       <span class="cm">// 不知道在哪裡：推上去一次，讓位置確定</span>
+    else isDown[i] = height[i] &lt; DOWN_MM;                             <span class="cm">// 知道在哪裡：不用動它</span>
+  }
+  enableLoopWDT();                  <span class="cm">// 看門狗：loop() 卡住 5 秒就自動重開，重開時線圈會斷電</span>
+}
+
+void loop() {
+  unsigned long start = millis();
+  char cmd = Serial.available() ? Serial.read() : 0;
+  if (cmd == 'w') anim = !anim;
+  if (cmd == 'c') calibrate();
+  if (cmd == 'p') streaming = !streaming;
+  if (cmd == 's') printShape();
+  readSwitches();
+  animate();
+  servicePulses();
+  checkBoards();
+  if (millis() - start &lt; 8) scanHeights();      <span class="cm">// 這一圈已經花太久（一次開很多顆線圈）就下一圈再讀</span>
+  printStream();
+  saveSometimes();
+}</code></pre></details>
+    <h3>整組要多少錢</h3>
+    <p>64 顆加備用，約 17,600 元，不含運費、木板、銅柱和電阻。最貴的是漆包線（約 4,900 元）和電子零件（約 8,220 元）。所以才要先做 1 顆和 2×2。</p>
+    <figure><img src="img/array_near.jpg" width="1900" height="1188" loading="lazy" alt="8×8 按鈕的近拍，每顆高度不同，組成起伏的形狀。"></figure>
+  </div>
+</section>
+
+<section id="calc">
+  <h2>線圈計算</h2>
+  <div class="c">
+    <p>想換線、換磁鐵，先在這裡改數字看看。預設值就是這頁的設計。</p>
+    <form id="calcForm" onsubmit="return false">
+      <fieldset><legend>線圈與電源</legend><div class="calc">
+        <label>線徑<select id="cWire"><option value="0.20">0.20 mm</option><option value="0.25" selected>0.25 mm</option><option value="0.30">0.30 mm</option><option value="0.355">0.35 mm</option><option value="0.40">0.40 mm</option><option value="0.45">0.45 mm</option><option value="0.50">0.50 mm</option></select></label>
+        <label>線圈長（mm）<input id="cLen" type="number" min="5" max="80" step="1" value="25" inputmode="decimal"></label>
+        <label>線圈內徑（mm）<input id="cIn" type="number" min="3" max="40" step="0.5" value="8" inputmode="decimal"></label>
+        <label>線圈外徑（mm）<input id="cOut" type="number" min="5" max="60" step="0.5" value="20" inputmode="decimal"></label>
+        <label>電源（V）<input id="cV" type="number" min="3" max="24" step="0.5" value="12" inputmode="decimal"></label>
+        <label>繞線整齊度（%）<input id="cFill" type="number" min="50" max="100" step="5" value="90" inputmode="decimal"></label>
+      </div></fieldset>
+      <fieldset><legend>磁鐵棒</legend><div class="calc">
+        <label>直徑（mm）<input id="mD" type="number" min="2" max="30" step="0.5" value="5" inputmode="decimal"></label>
+        <label>長度（mm）<input id="mL" type="number" min="2" max="60" step="1" value="20" inputmode="decimal"></label>
+        <label>等級<select id="mG"><option value="1.21" selected>N35</option><option value="1.305">N42</option><option value="1.445">N52</option></select></label>
+        <label>會動的部分總重（g）<input id="hW" type="number" min="1" max="60" step="0.1" value="5.8" inputmode="decimal"></label>
+      </div></fieldset>
+    </form>
+    <div class="out" id="calcOut" aria-live="polite"></div><ul class="warn" id="calcWarn" aria-live="polite"></ul>
+    <figure><p class="hint">圖可以左右滑動</p><div class="scrollx w6"><svg id="curve" viewBox="0 0 640 300" role="img" aria-label="推力對磁鐵棒位置的曲線"></svg></div><figcaption>通電時的推力，正的是往上。磁鐵棒越往上，推力越小。改了線圈長或磁鐵長，骨架也要重畫，最低點和頂端的數字才會對。</figcaption></figure>
+    <h3>怎麼算的</h3>
+    <ul>
+      <li><strong>圈數</strong>：線圈的截面放得下幾條線，再乘整齊度。線徑、電阻用漆包線廠的規格表。⁠<sup><a href="#s7" aria-label="來源 7">7</a></sup></li>
+      <li><strong>推力</strong>：把磁鐵想成側面有一圈電流的圓柱，算它和每一圈線的作用力。另外用磁場計算工具 Magpylib 和 NGSolve 對過，三種計算方法差約 1.5% 以內。⁠<sup><a href="#s16" aria-label="來源 16">16</a>、<a href="#s17" aria-label="來源 17">17</a></sup></li>
+      <li><strong>摩擦的理論上限</strong>：頂端推力減掉重量。實際要留餘裕，用零錢測試決定，不要用這個數字。</li>
+    </ul>
+    <p>模型沒有算附近的鐵件，也沒有算線圈變熱。做出來以後，用電子秤量一次推力，跟這裡比。</p>
+  </div>
+</section>
+
+<section id="trouble">
+  <h2>不動的時候</h2>
+  <div class="c">
+    <div class="scrollx tb"><table>
+      <thead><tr><th>狀況</th><th>先查什麼</th></tr></thead>
+      <tbody>
+        <tr><th>完全沒反應</th><td><a href="#code">序列埠監控視窗</a>有沒有印 <code>PCA9685 not found</code>。有的話查 SDA、SCL、3V3。沒有的話量線圈是不是約 25 Ω，12 V 有沒有插。</td></tr>
+        <tr><th>12 V 插了，沒有跳</th><td>往上跳只在開機的那一刻。插著 12 V 按一下主板的 EN。校正過以後就不會再跳，這時壓到底再按一下，看它會不會升起來。</td></tr>
+        <tr><th>開機往下吸</th><td>線圈的兩條線對調。8×8 對調那顆接在 TB6612 上的兩條線。</td></tr>
+        <tr><th>放手會滑下去</th><td>摩擦環太鬆，換大一號。</td></tr>
+        <tr><th>升到一半停住</th><td>摩擦環太緊，換小一號。也檢查推桿有沒有磨到骨架的孔。</td></tr>
+        <tr><th>黏在最下面，推不動</th><td>墊柱有沒有裝。拿掉線圈，用手拉拉看是不是被開關吸住。</td></tr>
+        <tr><th>壓到底沒有反應</th><td>開關接的是不是「按下才通」的兩腳，有沒有接到 27。</td></tr>
+        <tr><th>高度是「–」，帽子變灰色</th><td>還沒校正，或感測器的線鬆了。</td></tr>
+        <tr><th>校正失敗</th><td>手有沒有離開、有沒有真的壓到底，感測器三條線的順序對不對。</td></tr>
+        <tr><th>高度怪怪的</th><td>壓到底幾次讓它重新對準。還是不對就再校正一次，手不要擋到帽子。</td></tr>
+        <tr><th>8×8 整組都不動</th><td>TB6612 的 PWMA、PWMB 有沒有接 VCC，STBY 有沒有接到 4。</td></tr>
+        <tr><th>8×8 拉不下來</th><td>那一顆的摩擦環偏緊，換小一號。</td></tr>
+        <tr><th>線圈一直很燙</th><td>馬上拔 12 V。正常使用時線圈平常不通電，不會燙。</td></tr>
+        <tr><th>通電時有嗡嗡聲</th><td>PWM 的頻率人耳聽得到，正常。</td></tr>
+      </tbody>
+    </table></div>
+    <h3>想讓它停在任何高度</h3>
+    <p>還有一種做法，沒有摩擦環，靠感測器和程式一直調整線圈的力，把磁鐵棒撐在半空，動畫可以停在任何高度。它要另一種感測器，蝦皮台灣目前買不到，設計也還是第一版。想研究的看<a href="advanced.html">進階：懸浮版</a>。</p>
+  </div>
+</section>
+</main>
+
+<footer id="refs"><div class="wrap">
+  <h2>資料來源</h2>
+  <ol>
+    <li id="s1">Omron，<a href="https://omronfs.omron.com/en_US/ecb/products/pdf/en-b3f.pdf">B3F Tactile Switch</a>：B3F-1002 的高度、操作力 1.47 ± 0.49 N、回彈力至少 0.49 N。</li>
+    <li id="s2">Honeywell，<a href="https://prod-edam.honeywell.com/content/dam/honeywell-edam/sps/siot/en-us/products/sensors/magnetic-sensors/linear-and-angle-sensor-ics/common/documents/sps-siot-ss39et-ss49e-ss59et-product-sheet-005850-3-en-ciid-50359.pdf">SS39ET/SS49E/SS59ET Series</a>：感測器的腳位、工作電壓、靈敏度與溫度漂移。</li>
+    <li id="s3">NXP，<a href="https://cdn-shop.adafruit.com/datasheets/PCA9685.pdf">PCA9685 資料表</a>（Adafruit 存放）：16 路、12 位元 PWM。</li>
+    <li id="s4">Adafruit，<a href="https://learn.adafruit.com/16-channel-pwm-servo-driver/pinouts">16-Channel PWM/Servo Driver：Pinouts</a>、<a href="https://learn.adafruit.com/16-channel-pwm-servo-driver/chaining-drivers">Chaining Drivers</a>：腳位與位址設定。圖中 PWM 板的走線取自 Adafruit 的開放電路板檔（Limor Fried/Ladyada，CC BY-SA）。</li>
+    <li id="s5">Alpha &amp; Omega，<a href="https://www.aosmd.com/sites/default/files/res/datasheets/AOD4184A.pdf">AOD4184A 資料表</a>：驅動板上的開關元件。</li>
+    <li id="s6">Vishay，<a href="https://www.vishay.com/docs/88525/1n5817.pdf">1N5817～1N5819 資料表</a>：耐壓 40 V、電流 1 A。</li>
+    <li id="s7">Elektrisola，<a href="https://www.elektrisola.com/Attachments/TechnicalDataBySize/ELEKTRISOLA_EnCuWire_IECJIS_Datasheet_eng.pdf">漆包銅線規格表（IEC 60317）</a>：線的外徑、電阻與重量。</li>
+    <li id="s8">supermagnete，<a href="https://www.supermagnete.de/eng/physical-magnet-data">Physical magnet data</a>：各等級磁鐵的磁力與最高使用溫度。</li>
+    <li id="s9">K&amp;J Magnetics，<a href="https://www.kjmagnetics.com/specs.asp">Neodymium magnet specifications</a>：磁力與密度。</li>
+    <li id="s10">Espressif，<a href="https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf">ESP32 資料表</a>：腳位電壓上限、類比輸入的準確範圍。</li>
+    <li id="s11">Espressif，<a href="https://docs.espressif.com/projects/arduino-esp32/en/latest/installing.html">Arduino-ESP32 安裝說明</a>。</li>
+    <li id="s12">Toshiba，<a href="https://cdn.sparkfun.com/datasheets/Robotics/TB6612FNG.pdf">TB6612FNG 資料表</a>（SparkFun 存放）：電壓、電流、控制真值表。</li>
+    <li id="s13">Microchip，<a href="https://ww1.microchip.com/downloads/aemDocuments/documents/APID/ProductDocuments/DataSheets/MCP23017-Data-Sheet-DS20001952.pdf">MCP23017 資料表</a>：GPA7、GPB7 只能當輸出。</li>
+    <li id="s14">Texas Instruments，<a href="https://www.ti.com/lit/ds/symlink/cd74hc4067.pdf">CD74HC4067 資料表</a>。</li>
+    <li id="s15">Valvez, S., Silva, A. P., &amp; Reis, P. N. B. (2022). Compressive Behaviour of 3D-Printed PETG Composites. <em>Aerospace</em>, 9(3), 124. <a href="https://doi.org/10.3390/aerospace9030124">doi.org/10.3390/aerospace9030124</a>。</li>
+    <li id="s16">Ortner, M., &amp; Coliado Bandeira, L. G. (2020). Magpylib: A free Python package for magnetic field computation. <em>SoftwareX</em>, 11, 100466. <a href="https://doi.org/10.1016/j.softx.2020.100466">doi.org/10.1016/j.softx.2020.100466</a>。</li>
+    <li id="s17"><a href="https://ngsolve.org/">NGSolve</a>：有限元素法軟體，用來算開關鐵蓋的吸力。</li>
+  </ol>
+  <p>推力、摩擦範圍、感測器準度、溫度都是計算或模擬的結果，請以實測為準。白板草圖是照片，其他圖都是電腦算圖。版本 0.4.0。</p>
+  <p>江振維　<a href="https://course.interaction.tw/">課程總站</a></p>
+</div></footer>
+<script>/* 可以按的電磁鐵陣列：等角投影，單位 mm，尺寸照 cad/parts.py（底座 40、線圈 Ø20×25、帽 Ø12×8、行程 10.1）。
+   行為照 sketch/friction_grid：按著往下走、放手停住；到底留在下面；在下面再按一下、放手才升到頂。 */
+function magArray(cv, opt){
+  const o=Object.assign({n:8,ink:'#111',paper:'#fff',coil:'#111',line:'#ff7a1a',ring:'#111',demo:true,onchange:null,pad:18},opt), n=o.n, T=10.1;
+  const g=cv.getContext('2d'), u=[]; let W,H,s,ox,oy,dpr,hot=-1,cur=-1,held=-1,raf=0,last=0,demoT=0,demoOn=false;
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)u.push({r,c,h:T,to:null,down:false,rise:false});
+  const X=(x,y)=>ox+(x-y)*.8660*s, Y=(x,y,z)=>oy+(x+y)*.5*s-z*s;
+  function size(){dpr=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;
+    const w=n*40*2*.866,h=n*40+72;s=Math.min((W-o.pad*2)/w*(innerWidth<=700?1.55:1),(H-o.pad*2)/h);ox=W/2;oy=(H-h*s)/2+(62)*s;draw()}
+  const el=(x,y,z,r,a,b)=>g.ellipse(X(x,y),Y(x,y,z),r*1.2247*s,r*.7071*s,0,a||0,b==null?Math.PI*2:b);
+  function cyl(x,y,z0,z1,r,fill,top,lw){g.beginPath();el(x,y,z0,r,0,Math.PI);g.lineTo(X(x,y)-r*1.2247*s,Y(x,y,z1));el(x,y,z1,r,Math.PI,Math.PI*2);g.closePath();g.fillStyle=fill;g.fill();if(lw){g.lineWidth=lw;g.stroke()}
+    g.beginPath();el(x,y,z1,r);g.fillStyle=top;g.fill();if(lw)g.stroke()}
+  function unit(k){const q=u[k],x=q.c*40+20,y=q.r*40+20,lw=Math.max(1,s*.7);g.strokeStyle=o.ink;g.lineJoin='round';
+    cyl(x,y,0,6,8.6,o.paper,o.paper,lw);
+    cyl(x,y,10.4,36.9,10,o.coil,o.coil,0);
+    g.strokeStyle=o.line;g.lineWidth=Math.max(.6,s*.42);for(let z=13.5;z<36;z+=2.3){g.beginPath();el(x,y,z,10,.12,Math.PI-.12);g.stroke()}
+    g.strokeStyle=o.ink;cyl(x,y,37.2,42.4,12.6,o.paper,o.paper,lw);g.beginPath();el(x,y,42.4,10);g.fillStyle=o.ink;g.fill();
+    const b=43.8+q.h;cyl(x,y,40,b,1.5,o.paper,o.paper,lw*.8);
+    const on=k===held||(k===cur&&document.activeElement===cv);cyl(x,y,b,b+8,6.4,on||k===hot?o.line:o.paper,on||k===hot?o.line:o.paper,lw)}
+  function draw(){g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);const L=n*40,z=-14.5,lw=Math.max(1,s*.7);g.strokeStyle=o.ink;g.lineWidth=lw*1.3;g.fillStyle=o.paper;
+    g.beginPath();[[0,0,0],[L,0,0],[L,0,z],[L,L,z],[0,L,z],[0,L,0]].forEach((p,i)=>g[i?'lineTo':'moveTo'](X(p[0],p[1]),Y(...p)));g.closePath();g.fill();g.stroke();
+    g.beginPath();g.moveTo(X(0,L),Y(0,L,0));g.lineTo(X(L,L),Y(L,L,0));g.lineTo(X(L,0),Y(L,0,0));g.moveTo(X(L,L),Y(L,L,0));g.lineTo(X(L,L),Y(L,L,z));g.stroke();
+    g.lineWidth=lw*.7;g.beginPath();for(let i=1;i<n;i++){const a=i*40;g.moveTo(X(a,0),Y(a,0,0));g.lineTo(X(a,L),Y(a,L,0));g.lineTo(X(a,L),Y(a,L,z));g.moveTo(X(0,a),Y(0,a,0));g.lineTo(X(L,a),Y(L,a,0));g.lineTo(X(L,a),Y(L,a,z))}g.stroke();
+    for(let d=0;d<2*n-1;d++)for(let r=0;r<n;r++){const c=d-r;if(c>=0&&c<n)unit(r*n+c)}}
+  function hit(px,py){for(let d=2*n-2;d>=0;d--)for(let r=n-1;r>=0;r--){const c=d-r;if(c<0||c>=n)continue;const q=u[r*n+c],x=q.c*40+20,y=q.r*40+20,cx=X(x,y),t=Y(x,y,51.8+q.h);
+      if(Math.abs(px-cx)<Math.max(15,14*s)&&py>t-8*s-6&&py<Y(x,y,20))return r*n+c}return -1}
+  function press(k){demoOn=false;held=k;const q=u[k];q.to=null;q.rise=q.down;run()}
+  function release(){if(held<0)return;const q=u[held];if(q.rise){q.down=false;q.rise=false;q.to=T}tell(held);held=-1;run()}
+  function tell(k){o.onchange&&o.onchange(u[k],k)}
+  function step(t){raf=0;const dt=Math.min(.05,(t-(last||t))/1000);last=t;let busy=false;
+    if(held>=0){const q=u[held];if(q.h>0){q.h=Math.max(0,q.h-11*dt);if(q.h===0)q.down=true;busy=true;tell(held)}}
+    if(demoOn){demoT+=dt;for(const q of u){const p=Math.sin(demoT*1.5-(q.r+q.c)*.55);q.to=p>0?T:0}busy=true}
+    for(const q of u)if(q.to!==null){const d=q.to-q.h,v=(d>0?95:-70)*dt;if(Math.abs(d)<=Math.abs(v)){q.h=q.to;q.down=q.h===0;q.to=null}else q.h+=v;busy=true}
+    draw();if(busy)run();else last=0}
+  function run(){if(!raf)raf=requestAnimationFrame(step)}
+  const pos=e=>{const b=cv.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
+  cv.addEventListener('pointerdown',e=>{const k=hit(...pos(e));if(k<0)return;if(e.pointerType==='mouse')e.preventDefault();cur=k;press(k);try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(v=>cv.addEventListener(v,release));
+  cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||held>=0)return;const k=hit(...pos(e));if(k!==hot){hot=k;cv.style.cursor=k<0?'':'pointer';run()}});
+  cv.addEventListener('pointerleave',()=>{hot=-1;run()});cv.addEventListener('contextmenu',e=>e.preventDefault());
+  cv.addEventListener('keydown',e=>{const m={ArrowUp:-n,ArrowDown:n,ArrowLeft:-1,ArrowRight:1}[e.key];if(m){e.preventDefault();cur=cur<0?0:Math.max(0,Math.min(n*n-1,cur+m));tell(cur);run()}
+    if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();if(cur<0)cur=0;press(cur)}});
+  cv.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')release()});cv.addEventListener('blur',()=>{release();run()});cv.addEventListener('focus',()=>{if(cur<0)cur=0;run()});
+  new ResizeObserver(size).observe(cv);
+  const shape=(r,c)=>{const d=Math.hypot(r-3.5,c-3.5);return d<1.6?0:d<2.9?5:T};if(n===8)u.forEach(q=>{q.h=shape(q.r,q.c);q.down=q.h===0});
+  return {wave(v){demoOn=v&&!still;if(still&&v){u.forEach(q=>{q.h=(q.r+q.c)%4<2?T:0;q.down=q.h===0});draw()}else if(v){run()}},get waving(){return demoOn},up(){demoOn=false;u.forEach(q=>{q.to=T});run()},cells:u};
+}
+
+/* ===== 推力模型：磁鐵＝側面等效面電流 K=Br/μ0；線圈＝同軸圓環 ===== */
+const MU0=4e-7*Math.PI;
+function ellKE(m){let a=1,b=Math.sqrt(1-m),sum=m/2,p=0.5;
+  for(let i=0;i<30;i++){const c=(a-b)/2,an=(a+b)/2,bn=Math.sqrt(a*b);a=an;b=bn;p*=2;sum+=p*c*c;if(Math.abs(c)<1e-15)break}
+  const K=Math.PI/(2*a);return [K,K*(1-sum)]}
+function loopBr(R,I,r,z){const a2=(R+r)*(R+r)+z*z,m=4*R*r/a2,d2=(R-r)*(R-r)+z*z;const [K,E]=ellKE(Math.min(m,1-1e-12));
+  return MU0*I/(2*Math.PI*Math.sqrt(a2))*(z/r)*(-K+(R*R+r*r+z*z)/d2*E)}
+function forceAt(c,zc){const nz=30,nr=6,ns=40,w=c.N/(nz*nr),K=c.Br/MU0;let sum=0;
+  for(let s=0;s<ns;s++){const zm=zc-c.Lm/2+(s+.5)/ns*c.Lm;
+    for(let iz=0;iz<nz;iz++){const zl=(iz+.5)/nz*c.Lc-c.Lc/2;
+      for(let ir=0;ir<nr;ir++){const Rl=c.r1+(ir+.5)/nr*(c.r2-c.r1);sum+=loopBr(Rl,c.I*w,c.a,zm-zl)}}}
+  return -K*2*Math.PI*c.a*sum*(c.Lm/ns)}
+/* Elektrisola IEC 60317：標稱 Ω/m（20°C）、Grade 1 最大外徑 mm、每公斤長度 km */
+const WIRE={"0.20":[0.5441,0.226,3.456],"0.25":[0.3482,0.281,2.215],"0.30":[0.2418,0.334,1.542],"0.355":[0.1727,0.392,1.104],"0.40":[0.1360,0.439,0.871],"0.45":[0.1075,0.491,0.689],"0.50":[0.08706,0.544,0.559]};
+const RHO_NDFEB=7.5; // g/cm3，K&J 7.4–7.5
+const TOP_Z=-3.5;    // 頂到擋塊時，磁鐵棒中心在線圈中心下方 3.5 mm（cad/assembly.py）
+const TRAVEL=10.1;   // 行程 10.1 mm
+function design(p){
+  const [ohm,od,kmkg]=WIRE[p.wire];
+  const tpl=Math.floor(p.Lc/od),layers=Math.floor((p.Dout-p.Din)/2/od);
+  const N=Math.max(0,Math.floor(tpl*layers*p.fill));
+  const mlt=Math.PI*(p.Din+p.Dout)/2/1000;
+  const len=N*mlt,R=len*ohm,I=R>0?p.V/R:0,P=p.V*I;
+  const c={Lc:p.Lc/1000,r1:p.Din/2000,r2:p.Dout/2000,N,I,a:p.mD/2000,Lm:p.mL/1000,Br:p.Br};
+  const zmax=(p.Lc+p.mL)/2+12;const pts=[];const n=32;
+  for(let k=0;k<=n;k++){const z=-zmax+k*zmax/n;pts.push([z,N>0?forceAt(c,z/1000):0])}
+  const full=pts.concat(pts.slice(0,-1).reverse().map(([z,f])=>[-z,-f]));
+  let best=pts[0];for(const q of pts)if(q[1]>best[1])best=q;
+  const top=N>0?forceAt(c,TOP_Z/1000):0;
+  const bottom=N>0?forceAt(c,(TOP_Z-TRAVEL)/1000):0;
+  const mass=RHO_NDFEB*Math.PI*Math.pow(p.mD/20,2)*(p.mL/10);
+  return {tpl,layers,N,len,R,I,P,best,full,half:pts,top,bottom,mass,kmkg};
+}
+const gf=n=>n/9.81*1000;
+const neg=s=>String(s).replace(/^-/,'−');
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+function clear(svg){[...svg.querySelectorAll(':not(title):not(desc)')].forEach(e=>e.remove())}
+function mkIn(svg){return (t,a,txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;svg.appendChild(e);return e}}
+
+/* ===== 推力曲線 ===== */
+function drawCurve(d,W){
+  const svg=$('curve');clear(svg);const mk=mkIn(svg);
+  const Wd=640,H=300,L=64,Rm=20,T=36,B=48;
+  const xs=d.full.map(q=>q[0]),ys=d.full.map(q=>gf(q[1]));
+  const xmax=Math.max(...xs.map(Math.abs)),ymax=Math.max(10,Math.max(...ys.map(Math.abs)))*1.1;
+  const X=x=>L+(x+xmax)/(2*xmax)*(Wd-L-Rm),Y=y=>T+(ymax-y)/(2*ymax)*(H-T-B);
+  mk('line',{x1:L,y1:Y(0),x2:Wd-Rm,y2:Y(0),stroke:'#111'});
+  mk('line',{x1:X(0),y1:T,x2:X(0),y2:H-B,stroke:'#d4d4d4'});
+  const step=ymax>120?40:ymax>60?20:10;
+  for(let v=-Math.floor(ymax/step)*step;v<=ymax;v+=step){mk('text',{x:L-8,y:Y(v)+4,'text-anchor':'end','font-size':11,class:'m',fill:'#555'},neg(v));mk('line',{x1:L-4,y1:Y(v),x2:L,y2:Y(v),stroke:'#111'})}
+  const xs10=Math.floor(xmax/10)*10;
+  for(let v=-xs10;v<=xs10;v+=10)mk('text',{x:X(v),y:H-B+18,'text-anchor':'middle','font-size':11,class:'m',fill:'#555'},neg(v));
+  mk('text',{x:(L+Wd-Rm)/2,y:H-8,'text-anchor':'middle','font-size':13},'磁鐵棒中心相對線圈中心的位置（mm），負值＝在下方');
+  mk('text',{x:16,y:T+2,'font-size':13,transform:`rotate(-90 16 ${T+2})`,'text-anchor':'end'},'推力（gf）');
+  const wy=Y(W);mk('line',{x1:L,y1:wy,x2:Wd-Rm,y2:wy,stroke:'#555','stroke-dasharray':'5 4'});
+  mk('text',{x:Wd-Rm-4,y:wy-6,'text-anchor':'end','font-size':12,fill:'#555'},`移動部分重量 ${W} gf`);
+  mk('path',{d:'M'+d.full.map(q=>X(q[0]).toFixed(1)+','+Y(gf(q[1])).toFixed(1)).join(' L'),fill:'none',stroke:'#d45500','stroke-width':2.5});
+  const bx=X(TOP_Z-TRAVEL),by=Y(gf(d.bottom));
+  mk('circle',{cx:bx,cy:by,r:5,fill:'#111'});
+  mk('text',{x:bx-10,y:by-8,'font-size':13,'text-anchor':'end'},`最低點 ${gf(d.bottom).toFixed(0)} gf`);
+  const tx=X(TOP_Z),ty=Y(gf(d.top));
+  mk('circle',{cx:tx,cy:ty,r:5,fill:'#fff',stroke:'#111','stroke-width':2});
+  mk('text',{x:tx+10,y:ty-6,'font-size':13},`頂端擋塊 ${gf(d.top).toFixed(0)} gf`);
+}
+
+/* ===== PWM 波形 ===== */
+let REF=null;
+function drawWave(duty){
+  const svg=$('pwmsvg');clear(svg);const mk=mkIn(svg);
+  const L=60,W=620,hi=30,lo=110,per=(W-L)/5;let d=`M${L},${lo}`;
+  for(let k=0;k<5;k++){const x0=L+k*per,x1=x0+per*duty;
+    if(duty>0)d+=` L${x0},${lo} L${x0},${hi} L${x1},${hi} L${x1},${lo}`;
+    d+=` L${x0+per},${lo}`;
+    mk('line',{x1:x0,y1:lo+4,x2:x0,y2:lo+12,stroke:'#555'})}
+  mk('line',{x1:L,y1:lo,x2:W,y2:lo,stroke:'#d4d4d4'});
+  mk('path',{d,fill:'none',stroke:'#111','stroke-width':2});
+  const avgY=lo-(lo-hi)*duty;mk('line',{x1:L,y1:avgY,x2:W,y2:avgY,stroke:'#d45500','stroke-width':2,'stroke-dasharray':'6 4'});
+  mk('text',{x:L-8,y:hi+4,'text-anchor':'end','font-size':12},'開');
+  mk('text',{x:L-8,y:lo+4,'text-anchor':'end','font-size':12},'關');
+  mk('text',{x:W,y:avgY-6,'text-anchor':'end','font-size':12,fill:'#943c00'},'平均');
+  mk('text',{x:L,y:150,'font-size':12,fill:'#555'},'刻度間隔＝一個週期 1 ms（1 kHz）');
+  $('dutyO').textContent=Math.round(duty*100)+'%';
+  if(REF){const I=REF.I*duty,F=gf(REF.bottom)*duty;
+    $('dutyInfo').textContent=`參考設計在 ${Math.round(duty*100)}% 時：平均電流約 ${I.toFixed(2)} A，最低點推力約 ${F.toFixed(0)} gf，平均發熱最多約 ${(REF.P*duty).toFixed(1)} W。`}
+}
+
+/* ===== 計算器 ===== */
+function readP(){return{wire:$('cWire').value,Lc:+$('cLen').value,Din:+$('cIn').value,Dout:+$('cOut').value,V:+$('cV').value,fill:+$('cFill').value/100,mD:+$('mD').value,mL:+$('mL').value,Br:+$('mG').value}}
+function render(){
+  const p=readP(),W=Math.max(1,+$('hW').value||5.8);const out=$('calcOut'),warn=$('calcWarn');warn.innerHTML='';
+  const bad=[];
+  if(!(p.Dout>p.Din))bad.push('外徑要大於內徑。');
+  if(!(p.mD<p.Din-1))bad.push('磁鐵直徑要比骨架管子外徑小（還要扣掉管壁），才放得進去。');
+  if(bad.length){out.innerHTML='';bad.forEach(t=>{const li=document.createElement('li');li.textContent=t;warn.appendChild(li)});return}
+  const d=design(p);const F=gf(d.bottom),Ft=gf(d.top);
+  REF=REF||d;
+  const fhi=Ft-W;
+  const cells=[
+    ['每層／層數',`${d.tpl}／${d.layers}`],['總匝數',`約 ${d.N}`],['線長',`約 ${d.len.toFixed(0)} m`],['線重',`約 ${(d.len/d.kmkg).toFixed(0)} g`],
+    ['電阻',`約 ${d.R.toFixed(1)} Ω`],['電流（全開）',`${d.I.toFixed(2)} A`],['發熱（全開）',`${d.P.toFixed(1)} W`],['磁鐵重量',`${d.mass.toFixed(1)} g`],
+    ['最低點推力',`約 ${F.toFixed(0)} gf`,1],['頂端擋塊推力',`約 ${Ft.toFixed(0)} gf`,1],['摩擦的理論上限',fhi>W?`${fhi.toFixed(0)} gf`:'推不上去'],['同時 16 顆的電流',`${(d.I*16).toFixed(1)} A`]
+  ];
+  out.innerHTML=cells.map(([k,v,h])=>`<div${h?' class="hl"':''}><b>${k}</b><span>${v}</span></div>`).join('');
+  const w=[];
+  if(d.I>1)w.push(`電流 ${d.I.toFixed(2)} A 超過 1N5819 與 TB6612FNG 的 1 A，要換電流更大的零件。`);
+  if(fhi<=W)w.push(`頂端擋塊處的推力（${Ft.toFixed(0)} gf）扣掉重量後，沒辦法同時撐住又推得上去：加大推力或減輕移動部分。`);
+  if(d.P>10)w.push(`全開發熱 ${d.P.toFixed(1)} W 很大，只能短時間全開；磁鐵超過 80 °C 會失去磁力。`);
+  w.forEach(t=>{const li=document.createElement('li');li.textContent=t;warn.appendChild(li)});
+  drawCurve(d,W);
+}
+let tmr=null;
+document.querySelectorAll('#calcForm input,#calcForm select').forEach(e=>e.addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(render,150)}));
+$('dutyR').addEventListener('input',e=>drawWave(e.target.value/100));
+render();drawWave(0.35);
+
+/* ===== 首屏 ===== */
+const arr=magArray($('arr'),{});
+$('wave').addEventListener('click',e=>{const on=!arr.waving&&e.currentTarget.getAttribute('aria-pressed')!=='true';on?arr.wave(true):arr.up();e.currentTarget.setAttribute('aria-pressed',on);e.currentTarget.textContent=on?'停止':'看波浪動畫'});
+$('arr').addEventListener('pointerdown',()=>{$('wave').setAttribute('aria-pressed',false);$('wave').textContent='看波浪動畫'});
+
+/* 寬圖、寬表真的超出畫面才提示可以滑動，並讓鍵盤也能捲 */
+function markOverflow(){document.querySelectorAll('.scrollx').forEach(b=>{const o=b.scrollWidth>b.clientWidth+2;b.parentElement.classList.toggle('of',o);if(o)b.setAttribute('tabindex','0');else b.removeAttribute('tabindex')})}
+addEventListener('resize',()=>{clearTimeout(window._r);window._r=setTimeout(markOverflow,150)});addEventListener('load',markOverflow);markOverflow();if(document.fonts)document.fonts.ready.then(markOverflow);
+</script>
+</body>
+</html>

@@ -12,6 +12,7 @@
 | 設計思考（北商創科 115-1） | 課程主頁 | <https://course.interaction.tw/designthinking/> | `projects/designthinking/`（Vite + React；課程內容單一來源 `src/data.js`＋`src/deliverables.js` 31 張九欄規格卡；`node scripts/export-specs.mjs` 匯出成 Markdown 與 wiki 原始碼） |
 | 脈絡設計與實踐（北商創科 115-1） | 課程主頁 | <https://course.interaction.tw/contextdesign/> | `contextdesign/`（純手寫靜態 HTML；標題字子集 `contextdesign/fonts/`；「交付物規格」區段由課程備課資料自動生成，`SPECS:START` 與 `SPECS:END` 標記之間勿手改） |
 | 互動設計 | 黑盒子 · 期末專案 | <https://course.interaction.tw/interactiondesign/blackbox/> | `projects/blackbox/`（Vite + React） |
+| 互動設計 | 電磁鐵陣列 · 實作說明 | <https://course.interaction.tw/interactiondesign/magnet-array/> | `interactiondesign/magnet-array/`（靜態檔，頁面、列印檔與 Arduino 程式由另一個專案產生後複製進來，勿在這裡直接改；進階做法在 `advanced.html`，高度顯示工具在 `height.html`） |
 | 物件導向程式設計（清大科藝 115-1） | 課程主頁 | <https://course.interaction.tw/oop/> | `projects/oop/`（Vite + React；課程內容單一來源 `src/data.js`） |
 | 物件導向程式設計（清大科藝 115-1） | 作業牆 | <https://course.interaction.tw/oop/gallery/> | 同上（名單資料 `projects/oop/public/gallery/students.json`） |
 | 課堂點名（三門課共用） | 學生說明頁（外站） | <https://attend.interaction.tw/help> | 不在本 repo；程式公開在 [chenweichiang/classroom-attendance](https://github.com/chenweichiang/classroom-attendance)，首頁只放一張卡片連過去 |
@@ -69,4 +70,5 @@ push 後 GitHub Pages 幾分鐘自動上線，無需碰伺服器。
 - 程式碼（`projects/` 與 `tools/` 的原始碼、各頁的 HTML、CSS 與 JavaScript）採 [MIT 授權](LICENSE)。
 - 課程文字、教材與圖片不在 MIT 範圍內，著作權屬江振維，保留所有權利；要轉載或改作，請透過 [interaction.tw](https://interaction.tw) 聯絡。
 - 各頁的 `ZhuqueFangsong-subset.woff2` 是[朱雀仿宋](https://github.com/TrionesType/zhuque)的子集，© 2023 JadeFoci，採 SIL Open Font License 1.1，授權全文在 [`fonts/OFL.txt`](fonts/OFL.txt)。
+- 電磁鐵陣列頁圖中 PCA9685 板的走線取自 [Adafruit 的開放電路板檔](https://github.com/adafruit/Adafruit-16-Channel-PWM-Servo-Driver-PCB)（Limor Fried/Ladyada），採 CC BY-SA 授權。
 - 參考作品的圖片與延伸閱讀連結，版權屬原作者。

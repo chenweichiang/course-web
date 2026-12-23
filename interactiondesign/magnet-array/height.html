@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>磁鐵按鈕高度顯示</title>
+<style>
+:root{--bg:#8f8c86;--ink:#1d1c1b;--card:#262527;--soft:#c9c6bf;--ring:#e2681e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;display:grid;grid-template-columns:minmax(0,1fr) 340px;height:100vh}
+#stage{position:relative;min-width:0;min-height:0}#view{width:100%;height:100%;display:block;cursor:pointer}
+#msg{position:absolute;left:24px;bottom:20px;right:24px;font-size:15px;margin:0}
+aside{background:var(--card);color:#f1efe9;padding:26px 24px;overflow:auto;display:flex;flex-direction:column;gap:18px}
+h1{font-size:19px;margin:0;font-weight:600}h2{font-size:14px;margin:0;font-weight:500;color:var(--soft)}
+#big{font-size:58px;line-height:1.1;font-weight:600;font-variant-numeric:tabular-nums}#big small{font-size:18px;font-weight:400;color:var(--soft);margin-left:6px}
+#hist{width:100%;height:110px;display:block}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{font:inherit;font-size:15px;padding:9px 10px;border:1px solid #5b5a5c;border-radius:7px;background:#343336;color:#fff;cursor:pointer}
+button:hover{background:#414044}button:focus-visible{outline:2px solid var(--ring);outline-offset:2px}button:disabled{opacity:.4;cursor:default}
+button.main{background:var(--ring);border-color:var(--ring);color:#1d1005;font-weight:600}button.on{border-color:var(--ring);color:#ffb27d}
+aside p{margin:0;font-size:14px;color:var(--soft)}
+@media(max-width:820px){body{grid-template-columns:1fr;grid-template-rows:56vh auto;height:auto}}
+</style></head><body>
+<div id="stage"><canvas id="view" aria-label="每顆按鈕目前的高度"></canvas><p id="msg" role="status">還沒接上主板。</p></div>
+<aside>
+<h1>磁鐵按鈕高度顯示</h1>
+<div class="row"><button class="main" id="conn">接上主板</button><button id="demo">看示範</button></div>
+<div><h2 id="who">第 0 排第 0 欄</h2><div id="big">–<small>mm</small></div></div>
+<div><h2>最近 10 秒</h2><canvas id="hist" aria-label="選到的那顆最近十秒的高度"></canvas></div>
+<div class="row"><button id="rec" disabled>開始記錄</button><button id="snap" disabled>存現在的形狀</button><button id="cal" disabled>校正</button><button id="wave" disabled>波浪動畫</button></div>
+<p>0 是壓到底，10.1 是最高。點畫面上的按鈕，看它的數字。灰色代表沒有讀值：還沒校正，或感測器沒接好。</p>
+<p>記錄會存成試算表檔（CSV），每 0.1 秒一列。要用 Chrome 或 Edge 開；接之前先關掉 Arduino IDE 的序列埠視窗。</p>
+</aside>
+<script>
+const TOP=10.1,$=i=>document.getElementById(i);let n=64,h=Array(64).fill(null),sel=0,port=null,writer=null,rec=null,demo=0,last=0,hist=[],spots=[];
+const side=()=>n===1?1:8,say=t=>$('msg').textContent=t;
+// 一行資料：毫秒,高度,高度,…（1 顆或 64 顆）；nan＝沒有讀值
+function parse(line){const f=line.trim().split(',');if(!/^\d+$/.test(f[0])||(f.length!==2&&f.length!==65))return null;const v=f.slice(1).map(x=>x.trim()===''?NaN:Number(x));return{ms:+f[0],v:v.map(x=>Number.isFinite(x)?x:null)}}
+function feed(d){if(d.v.length!==n){n=d.v.length;sel=0;hist=[]}h=d.v;$('wave').disabled=!writer||n===1;last=performance.now();hist.push([last,h[sel]]);while(hist.length&&last-hist[0][0]>10000)hist.shift();if(rec)rec.push([new Date().toISOString(),d.ms,...h.map(x=>x??'')].join(','))}
+function gotLine(l){const d=parse(l);if(d)feed(d);else if(l.trim())say(l.trim())}
+function live(on){for(const i of['snap','rec'])$(i).disabled=!on;for(const i of['cal','wave'])$(i).disabled=!writer}
+const send=c=>writer&&writer.write(new TextEncoder().encode(c));
+async function connect(){if(port){const p=port;port=null;try{await p.reader?.cancel()}catch{}return}
+  if(!('serial'in navigator))return say('這個瀏覽器不能讀主板，請改用 Chrome 或 Edge。');
+  let p;try{p=await navigator.serial.requestPort();await p.open({baudRate:115200})}catch(e){return say(e.name==='NotFoundError'?'沒有選主板。':'打不開：主板可能正被 Arduino IDE 的序列埠視窗使用，關掉再試。')}
+  stopDemo();port=p;writer=p.writable.getWriter();$('conn').textContent='中斷連線';say('已接上，等資料。');last=0;live(true);
+  const t=setTimeout(()=>{if(!last)send('p')},3000);      // 主板開機要一點時間；沒有在輸出才送 p（p 是開關，多送會關掉）
+  const dec=new TextDecoder();let buf='',why='已中斷連線。';p.reader=p.readable.getReader();
+  try{for(;;){const{value,done}=await p.reader.read();if(done)break;buf+=dec.decode(value,{stream:true});const a=buf.split('\n');buf=a.pop();a.forEach(gotLine)}}catch{why='連線斷了，檢查 USB 線。'}
+  clearTimeout(t);try{p.reader.releaseLock();writer.releaseLock();await p.close()}catch{}
+  port=null;writer=null;$('conn').textContent='接上主板';live(false);if(rec)toggleRec();say(why)}
+function save(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type:'text/csv'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+const stamp=()=>new Date().toLocaleString('sv').replace(/[-:]/g,'').replace(' ','-');
+function toggleRec(){if(!rec){rec=[['時間（世界標準時間）','主板毫秒',...Array.from({length:n},(_,i)=>n===1?'高度mm':`排${i>>3}欄${i%8}`)].join(',')];$('rec').textContent='停止並存檔';$('rec').classList.add('on')}
+  else{save(`高度記錄_${stamp()}.csv`,rec.join('\n')+'\n');say(`已存 ${rec.length-1} 列。`);rec=null;$('rec').textContent='開始記錄';$('rec').classList.remove('on')}}
+$('conn').onclick=connect;$('rec').onclick=toggleRec;$('cal').onclick=()=>send('c');$('wave').onclick=()=>send('w');
+$('snap').onclick=()=>{const s=side(),R=[];for(let r=0;r<s;r++)R.push(h.slice(r*s,r*s+s).map(x=>x??'').join(','));save(`形狀_${stamp()}.csv`,R.join('\n')+'\n');say('已存現在的形狀。')};
+function stopDemo(){clearInterval(demo);demo=0;$('demo').classList.remove('on')}
+$('demo').onclick=()=>{if(demo){stopDemo();live(false);if(rec)toggleRec();return say('示範停了。')}if(port)return say('先中斷連線再看示範。');$('demo').classList.add('on');live(true);say('示範用的假資料，不是真的讀值。');const t0=performance.now();
+  demo=setInterval(()=>{const t=(performance.now()-t0)/1000;feed({ms:Math.round(t*1000),v:Array.from({length:64},(_,i)=>i===58?null:+(TOP/2*(1+Math.sin((i>>3)*.8+(i%8)*.45-t*1.3))).toFixed(1))})},100)};
+// 畫面：斜上方看下去，按鈕的比例照真的尺寸（間距 40、帽子 Ø13、底座 40 mm）
+const cv=$('view'),g=cv.getContext('2d'),hc=$('hist'),q=hc.getContext('2d');
+function fit(c,x){const d=devicePixelRatio||1,w=c.clientWidth,k=c.clientHeight;if(c.width!==Math.round(w*d)||c.height!==Math.round(k*d)){c.width=Math.round(w*d);c.height=Math.round(k*d)}x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,k);return[w,k]}
+function draw(){const[w,k]=fit(cv,g),s=side(),span=s*40,u=Math.min(w*.92/(span*1.75),(k-70)*.94/(span*.98+75)),X=(x,y)=>w/2+(x-y)*.87*u,Y=(x,y,z)=>k/2+(x+y)*.48*u-z*u+8*u;spots=[];
+  const cyl=(x,y,z0,z1,r,body,top)=>{const a=r*1.23*u,b=r*.68*u,cx=X(x,y);g.fillStyle=body;g.beginPath();g.ellipse(cx,Y(x,y,z0),a,b,0,0,Math.PI);g.lineTo(cx-a,Y(x,y,z1));g.ellipse(cx,Y(x,y,z1),a,b,0,Math.PI,0,true);g.closePath();g.fill();g.fillStyle=top;g.beginPath();g.ellipse(cx,Y(x,y,z1),a,b,0,0,7);g.fill()};
+  const quad=(p,c)=>{g.fillStyle=c;g.beginPath();p.forEach((a,i)=>g[i?'lineTo':'moveTo'](X(a[0],a[1]),Y(...a)));g.closePath();g.fill()};
+  for(let r=0;r<s;r++)for(let c=0;c<s;c++){const i=r*s+c,x=(c-(s-1)/2)*40,y=(r-(s-1)/2)*40,v=h[i],e=19.4,on=n>1&&i===sel;
+    quad([[x-e,y+e,-14],[x+e,y+e,-14],[x+e,y+e,0],[x-e,y+e,0]],'#bdbab3');quad([[x+e,y-e,-14],[x+e,y+e,-14],[x+e,y+e,0],[x+e,y-e,0]],'#a5a29b');quad([[x-e,y-e,0],[x+e,y-e,0],[x+e,y+e,0],[x-e,y+e,0]],on?'#ffd9bd':'#dedbd4');
+    const gr=g.createLinearGradient(X(x,y)-12*u,0,X(x,y)+12*u,0);[[0,'#3b160a'],[.3,'#b4602f'],[.5,'#5a2411'],[.72,'#9a4c24'],[1,'#33130a']].forEach(a=>gr.addColorStop(...a));cyl(x,y,8,36,10,gr,'#2b2a2a');cyl(x,y,36,41,12.5,'#c55615','#e2681e');cyl(x,y,41,41,9.5,'#33302e','#33302e');
+    const z=43+(v??0),cap=v===null?['#77746f','#8b8882']:on?['#d9702c','#ff9a57']:['#cfccc5','#f6f4ef'];cyl(x,y,41,z,1.5,'#b9964b','#b9964b');cyl(x,y,z,z+8.5,6.5,...cap);spots.push([X(x,y),Y(x,y,z+4),i])}
+  $('who').textContent=n===1?'這一顆':`第 ${sel>>3} 排第 ${sel%8} 欄`;$('big').firstChild.nodeValue=h[sel]===null||h[sel]===undefined?'–':h[sel].toFixed(1);
+  const[a,b]=fit(hc,q),now=performance.now(),yy=v=>b-14-(b-24)*v/TOP;q.strokeStyle='#4b4a4d';q.fillStyle='#c9c6bf';q.font='12px sans-serif';for(const v of[0,5,10]){q.beginPath();q.moveTo(22,yy(v));q.lineTo(a,yy(v));q.stroke();q.fillText(v,2,yy(v)+4)}
+  q.strokeStyle='#ff8a42';q.lineWidth=2;q.beginPath();let pen=0;for(const[t,v]of hist){if(v===null){pen=0;continue}const x=22+(a-22)*(1-(now-t)/10000);if(x<22)continue;q[pen?'lineTo':'moveTo'](x,yy(v));pen=1}q.stroke();q.lineWidth=1;
+  requestAnimationFrame(draw)}
+cv.onclick=e=>{const r=cv.getBoundingClientRect();let b=1e9;for(const[x,y,i]of spots){const d=Math.hypot(x-e.clientX+r.left,y-e.clientY+r.top);if(d<b){b=d;sel=i}}hist=[]};
+draw();if(location.hash==='#demo')$('demo').click();
+</script></body></html>

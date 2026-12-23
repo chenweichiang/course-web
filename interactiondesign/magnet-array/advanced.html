@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>進階：懸浮版 電磁鐵陣列實作說明</title>
+<link rel="icon" type="image/svg+xml" href="https://course.interaction.tw/favicon.svg">
+<meta name="description" content="用霍爾感測器和回授控制，讓磁鐵棒停在任何高度的做法。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@900&display=swap">
+<style>:root{--ink:#111;--sub:#555;--rule:#d0d0d0;--faint:#f3f3f3;--accent:#ff7a1a;--accent-ink:#943c00;--accent-fill:#ffe3cd;--measure:40rem;
+ --serif:"Noto Serif TC","Songti TC","PMingLiU",serif;--sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;--mono:"IBM Plex Mono","Noto Sans TC","PingFang TC","Microsoft JhengHei",monospace}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;scroll-padding-top:12px}
+body{margin:0;background:#fff;color:var(--ink);font:400 17px/1.85 var(--sans);line-break:strict;text-autospace:normal}
+a{color:inherit}:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.skip{position:absolute;left:-999px;top:0;background:#fff;padding:10px 14px;border:2px solid var(--ink);z-index:9}.skip:focus{left:12px;top:12px}
+.wrap{max-width:1160px;margin:0 auto;padding:0 clamp(20px,4vw,40px)}
+/* 首屏 */
+.hero{position:relative;height:100svh;min-height:640px;max-height:1100px;background:var(--accent);overflow:hidden;border-bottom:2px solid var(--ink)}
+.hero canvas{position:absolute;right:0;top:4%;width:76%;height:94%;touch-action:pan-y;outline-offset:-8px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.hero .t{position:absolute;left:clamp(20px,4.5vw,72px);top:clamp(24px,6vh,64px);pointer-events:none}
+.hero .b{position:absolute;left:clamp(20px,4.5vw,72px);bottom:clamp(24px,6vh,56px);width:17em}
+.kicker{font:500 14px/1.5 var(--mono);margin:0 0 14px}
+h1{font:900 clamp(44px,7.4vw,108px)/1.12 var(--serif);margin:0;font-synthesis:none}h1 span{display:block}
+.hero p{margin:0 0 18px}.acts{display:flex;gap:14px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;font:700 16px/1.2 var(--sans);color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:0;box-shadow:4px 4px 0 var(--ink);text-decoration:none;cursor:pointer;transition:transform .08s,box-shadow .08s}
+.btn:hover{transform:translate(1px,1px);box-shadow:3px 3px 0 var(--ink)}.btn:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink)}
+.plain{padding:56px 0 34px;border-bottom:2px solid var(--ink);background:var(--accent)}.plain h1{font-size:clamp(34px,5vw,64px)}.plain p{max-width:var(--measure);margin:16px 0 0}
+/* 目錄 */
+.toc{display:grid;grid-template-columns:repeat(4,1fr);gap:0 28px;padding-top:26px;padding-bottom:34px}
+.toc b{display:block;font:500 13px/1.4 var(--mono);color:var(--sub);padding-bottom:6px;border-bottom:1px solid var(--ink)}
+.toc a{display:flex;align-items:center;min-height:44px;font-weight:500;font-size:16px;line-height:1.4;text-decoration:none;border-bottom:1px solid var(--rule)}.toc a:hover{text-decoration:underline}
+/* 段落：左欄標題、右欄內容 */
+section{display:grid;grid-template-columns:14.5rem minmax(0,1fr);column-gap:3.2rem;padding:60px 0 44px;border-top:1px solid var(--ink)}
+section>h2{font:900 30px/1.35 var(--serif);margin:0;font-synthesis:none;grid-column:1;align-self:start;position:sticky;top:24px}h2 span{display:inline-block}section:has(>.full)>h2{position:static}
+.c{grid-column:2;min-width:0}.full{grid-column:1/-1;min-width:0}
+h3{font:700 20px/1.5 var(--sans);margin:40px 0 10px}.c>:first-child{margin-top:0}
+p,ol,ul,figcaption{max-width:var(--measure)}p{margin:0 0 16px}.small,figcaption{font-size:14.5px;color:var(--sub);line-height:1.75}
+figure{margin:26px 0 30px}figure img{display:block;width:100%;height:auto}figcaption{margin-top:10px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.scrollx{overflow-x:auto;-webkit-overflow-scrolling:touch}.hint{display:none;font:500 13px/1.5 var(--mono);color:var(--sub);margin:0 0 6px}.of>.hint{display:block}
+svg text{font-family:var(--sans)}svg .m{font-family:var(--mono)}.scrollx svg{display:block;width:100%;height:auto}
+.box{border:2px solid var(--ink);padding:18px 20px;margin:22px 0;max-width:calc(var(--measure) + 44px)}.box p:last-child,.note p:last-child,.box ul:last-child{margin-bottom:0}
+.note{border-left:6px solid var(--accent);padding:2px 0 2px 18px;margin:22px 0;max-width:calc(var(--measure) + 24px)}
+table{width:100%;border-collapse:collapse;font-size:15.5px;line-height:1.65;margin:0}.scrollx.tb{margin:16px 0 24px}
+th,td{text-align:left;vertical-align:top;padding:10px 14px 10px 0;border-bottom:1px solid var(--rule)}thead th{font:500 13px/1.5 var(--mono);color:var(--sub);border-bottom:1px solid var(--ink)}tbody th{font-weight:700;min-width:5.2em}
+td.num,th.num{font-family:var(--mono);white-space:nowrap;text-align:right;padding-right:4px;padding-left:14px}tr.sum td,tr.sum th{border-top:1px solid var(--ink);font-weight:700}
+.sw{display:inline-block;width:22px;height:8px;margin-right:8px;border:1px solid var(--ink);vertical-align:2px}
+code,pre{font-family:var(--mono);font-size:14px}code{background:var(--faint);padding:1px 5px}
+pre{background:#111;color:#eee;padding:18px 20px;overflow:auto;max-height:70vh;line-height:1.6;margin:0 0 18px;font-size:13.5px}pre code{background:none;padding:0;font-size:inherit}pre .cm{color:#b5b5b5}
+details{border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);margin:18px 0}details+details{margin-top:-19px}summary{cursor:pointer;font-weight:700;min-height:48px;padding:10px 0}details>pre{margin-top:4px}
+.dl a{font-family:var(--mono);font-size:14.5px;display:inline-block;padding:6px 0}
+ol.steps{padding-left:0;list-style:none;counter-reset:s var(--from,0);margin:14px 0 10px}
+ol.steps>li{counter-increment:s;position:relative;padding:18px 0 18px 3.4rem;border-top:1px solid var(--rule)}ol.steps>li::before{content:counter(s);position:absolute;left:0;top:15px;font:900 28px/1.3 var(--serif)}
+ol.steps>li>strong{display:block;font-size:18px}ol.steps p{margin:0 0 8px}
+ul{padding-left:1.2em;margin:0 0 18px}li{margin-bottom:7px}
+.boards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:22px 0}.boards figure{margin:0}.boards figcaption{font-size:14px;line-height:1.6;margin-top:8px}.boards b{display:block;color:var(--ink);font-size:15.5px}
+sup{line-height:0;font-size:.72em;white-space:nowrap}sup a{text-decoration:none;color:var(--sub);padding:9px 4px;margin:0 -2px}sup a:hover{color:var(--ink);text-decoration:underline}
+/* 滑桿與計算器 */
+.duty{display:flex;align-items:center;gap:16px;margin:14px 0;max-width:var(--measure)}.duty input{flex:1;accent-color:var(--ink);min-height:44px}.duty output{font:500 20px/1 var(--mono);min-width:3.4em;text-align:right}
+fieldset{border:0;padding:0;margin:20px 0 0}legend{font:700 16px/1.5 var(--sans);padding:0 0 8px}
+.calc{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px 18px;align-items:end}.calc label{display:flex;flex-direction:column;font-size:14px;line-height:1.5;color:var(--sub);gap:4px}
+.calc input,.calc select{font:500 16px/1.4 var(--mono);color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:0;padding:8px 10px;min-height:46px;width:100%}
+.out{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--ink);margin:24px 0 6px}.out div{padding:12px 12px 12px 0;border-bottom:1px solid var(--rule)}.out b{display:block;font:400 13px/1.5 var(--sans);color:var(--sub)}.out span{font:500 19px/1.4 var(--mono)}.out .hl span{color:var(--accent-ink)}
+.warn{list-style:none;padding:0;margin:12px 0 0}.warn li{border-left:6px solid var(--accent);padding:4px 0 4px 14px}
+footer{border-top:2px solid var(--ink);padding:44px 0 70px;font-size:14.5px;line-height:1.75}footer h2{font:900 24px/1.4 var(--serif);margin:0 0 14px}footer ol{max-width:none;columns:2;column-gap:3rem;padding-left:1.6em}footer li{break-inside:avoid;overflow-wrap:anywhere;margin-bottom:10px}footer p{max-width:var(--measure)}
+@media(max-width:980px){section{display:block;padding:44px 0 30px}section>h2{position:static;margin-bottom:18px;font-size:28px}.toc{grid-template-columns:1fr 1fr;row-gap:22px}.boards{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){.scrollx.w6 svg{min-width:560px}.scrollx.w6 img{min-width:760px}.scrollx.w8 svg{min-width:820px}.scrollx.w8 img{min-width:1200px}.scrollx.tb table{min-width:var(--tw,0)}footer ol{columns:1}.out{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){
+ table.st thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}table.st,table.st tbody{display:block}
+ table.st tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;padding:11px 0;border-bottom:1px solid var(--rule)}table.st th,table.st td{border:0;padding:0;grid-column:1/-1}table.st td:empty{display:none}
+ table.st th:has(~.num){grid-column:1;grid-row:1}table.st .num{grid-column:2;grid-row:1;padding:0}table.buy .num:not(.na)::after{content:" 元"}table.buy td:nth-child(3):not(:empty)::before{content:"搜尋字　";color:var(--sub);font-size:13px}table.st tr.sum{border-top:1px solid var(--ink)}table.st tr.sum>*{border:0}table.dl .num::before{content:"數量 "}
+ body{font-size:16px}.hero canvas{top:150px;width:100%;height:calc(100% - 340px)}.hero .b{right:20px;width:auto}.pair{grid-template-columns:1fr}ol.steps>li{padding-left:2.7rem}}
+@media(prefers-reduced-motion:reduce){.btn{transition:none}}
+@media print{.hero{height:auto;min-height:0;background:#fff}.hero canvas,.acts,.toc{display:none}.hero .t,.hero .b{position:static}section{display:block}pre{max-height:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到內容</a>
+<header class="plain"><div class="wrap"><p class="kicker"><a href="index.html">回到實作說明</a></p><h1>進階：懸浮版</h1><p>沒有摩擦環。程式一直看著磁鐵棒的高度，隨時加減線圈的力，把它撐在半空。動畫可以停在任何高度。</p></div></header>
+<main class="wrap" id="main">
+
+<section id="before">
+  <h2>先不要買材料</h2>
+  <div class="c">
+    <p>這是最早的設計，還沒有照後來的計算修過，也沒有做出實物。要做之前，有三件事得先解決：</p>
+    <ul>
+      <li><strong>感測器。</strong>這裡用的 DRV5055A2，2026 年 12 月在蝦皮台灣找不到。主頁用的 49E 規格不同，不能直接換上去，換了要重新算感測範圍和校正表。</li>
+      <li><strong>底座。</strong>這裡的底座讓磁鐵離開關的鐵蓋只有 0.8 mm。算出來最多會被吸住約 105 gf，線圈推不動。要改成像主頁那樣，加 4 mm 的墊柱。墊高以後高度和校正表也要跟著重算。</li>
+      <li><strong>發熱。</strong>線圈要一直通電，骨架得用耐熱的 ABS 或 ASA，還要實際測溫度。</li>
+    </ul>
+    <p>程式放進模擬硬體跑過：一顆的 7 項測試全部通過，8×8 的 10 項通過 8 項。</p>
+  </div>
+</section>
+
+<section id="compare">
+  <h2><span>和主頁那版</span><span>的差別</span></h2>
+  <div class="c">
+    <div class="scrollx tb"><table>
+      <thead><tr><th></th><th>主頁：摩擦版</th><th>這頁：懸浮版</th></tr></thead>
+      <tbody>
+        <tr><th>靠什麼停住</th><td>摩擦環</td><td>線圈一直出力</td></tr>
+        <tr><th>停住時的電</th><td>不用通電</td><td>一直通電，會熱</td></tr>
+        <tr><th>程式能指定的位置</th><td>最上面、最下面</td><td>任何高度</td></tr>
+        <tr><th>感測器壞了</th><td>還能按、能動</td><td>不能動</td></tr>
+        <tr><th>要調的東西</th><td>摩擦環的鬆緊</td><td>控制參數、每顆的校正表</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section id="sense">
+  <h2>怎麼知道高度</h2>
+  <div class="c">
+    <p>底座正下方放一顆霍爾感測器 DRV5055A2。它輸出的電壓跟穿過它的磁場成正比：沒有磁場時是電源電壓的一半，5 V 供電時每 1 mT 變化 50 mV，量得到 ±42 mT 以內。⁠<sup><a href="#s1" aria-label="來源 1">1</a></sup>磁鐵棒越高，磁場越弱。</p>
+    <figure><p class="hint">表可以左右滑動</p><div class="scrollx tb" style="--tw:560px"><table>
+      <thead><tr><th>離開最低點</th><th class="num">0 mm</th><th class="num">2</th><th class="num">4</th><th class="num">6</th><th class="num">8</th><th class="num">10</th><th class="num">11</th></tr></thead>
+      <tbody>
+        <tr><th>磁場（mT）</th><td class="num">35.2</td><td class="num">21.4</td><td class="num">14.1</td><td class="num">9.9</td><td class="num">7.2</td><td class="num">5.5</td><td class="num">4.8</td></tr>
+        <tr><th>輸出（V）</th><td class="num">4.26</td><td class="num">3.57</td><td class="num">3.21</td><td class="num">3.00</td><td class="num">2.86</td><td class="num">2.78</td><td class="num">2.74</td></tr>
+      </tbody>
+    </table></div></figure>
+    <p class="small">用磁鐵的軸上磁場公式算的：Ø5×20 mm N42 磁鐵，感測器印字面到磁鐵棒底面 7 mm。實際要自己校正。</p>
+    <p>感測器只量垂直於印字面的磁場，所以印字面朝上、對準磁鐵棒正中央。放得更近，磁場會超出範圍，讀值會卡住。</p>
+    <h3>接線（Arduino Uno，5 V）</h3>
+    <figure><p class="hint">圖可以左右滑動</p><div class="scrollx w6"><svg viewBox="0 0 640 200" role="img" aria-labelledby="hsT hsD">
+      <title id="hsT">霍爾感測器接線</title>
+      <desc id="hsD">DRV5055 的 1 號腳 VCC 接 Arduino 5 V，2 號腳 GND 接 GND，3 號腳 OUT 接 A0；VCC 與 GND 之間靠近感測器處接一顆 0.01 微法拉電容。</desc>
+      <rect x="40" y="50" width="120" height="100" fill="#fff" stroke="#111" stroke-width="2"/>
+      <text x="100" y="92" text-anchor="middle" font-size="15" font-weight="500" class="m">DRV5055A2</text>
+      <text x="100" y="114" text-anchor="middle" font-size="12" fill="#555">TO-92 包裝</text>
+      <rect x="470" y="40" width="130" height="120" fill="#fff" stroke="#111" stroke-width="2"/>
+      <text x="535" y="80" text-anchor="middle" font-size="16" font-weight="700">Arduino</text>
+      <g stroke="#111" stroke-width="2" fill="none">
+        <line x1="160" y1="70" x2="468" y2="70"/><line x1="160" y1="100" x2="468" y2="100"/><line x1="160" y1="130" x2="468" y2="130"/>
+        <line x1="250" y1="70" x2="250" y2="80"/><line x1="236" y1="80" x2="264" y2="80"/><line x1="236" y1="88" x2="264" y2="88"/><line x1="250" y1="88" x2="250" y2="100"/>
+      </g>
+      <g fill="#111"><circle cx="250" cy="70" r="4"/><circle cx="250" cy="100" r="4"/></g>
+      <g font-size="13" class="m">
+        <text x="168" y="64">1 VCC</text><text x="168" y="94">2 GND</text><text x="168" y="124">3 OUT</text>
+        <text x="460" y="64" text-anchor="end">5 V</text><text x="460" y="94" text-anchor="end">GND</text><text x="460" y="124" text-anchor="end">A0</text>
+      </g>
+      <text x="272" y="88" font-size="12" fill="#555">0.01 µF，靠近感測器</text>
+      <text x="40" y="186" font-size="12" fill="#555">腳位編號照資料表的 TO-92 腳位圖確認（1＝VCC、2＝GND、3＝OUT）</text>
+    </svg></div><figcaption>VCC 到 GND 要接一顆至少 0.01 µF 的陶瓷電容，靠近感測器。Uno 的類比輸入一階約 4.9 mV，磁鐵棒在高處時大約能分辨 0.2 mm。</figcaption></figure>
+    <h3>線圈自己的磁場要扣掉</h3>
+    <p>線圈全開時，在感測器的位置也有約 1.1 mT。磁鐵棒在高處每升 1 mm，磁場只變化不到 1 mT，不扣掉的話高度會差 1 mm 以上。程式把「線圈全開時讀值多出多少」記成 <code>COIL_ADC</code>，乘上目前的工作週期再扣掉。這個數字要在還沒放磁鐵棒時量。</p>
+  </div>
+</section>
+
+<section id="control">
+  <h2>怎麼撐在半空</h2>
+  <div class="c">
+    <ol class="steps">
+      <li><strong>撐住</strong><p>每 2 毫秒讀一次高度，和目標比較。低了就加大工作週期，高了就減小。程式先查表，給一個撐住這個高度大約要的量，再用 PID 修正差距。D 項讓它不會一直上下晃。</p></li>
+      <li><strong>發現手在壓</strong><p>比目標低 1.5 mm 以上、持續 0.15 秒，就認定手在壓。目標改成跟著手走，線圈只撐住重量。</p></li>
+      <li><strong>手放開</strong><p>連續 0.3 秒移動不到 0.3 mm，就把現在的高度設為新的目標。</p></li>
+      <li><strong>壓到底</strong><p>碰到開關就關掉線圈。再按一下放開，升回上次停的高度。</p></li>
+    </ol>
+    <p>依計算，撐住要的工作週期在最低處約 13%，在最高處約 28%。</p>
+  </div>
+</section>
+
+<section id="drive">
+  <h2>驅動電路</h2>
+  <div class="c">
+    <figure><p class="hint">圖可以左右滑動</p><div class="scrollx w6"><svg viewBox="0 0 700 430" role="img" aria-labelledby="ckT ckD">
+      <title id="ckT">單路驅動電路圖</title>
+      <desc id="ckD">正 12 伏接線圈上端，線圈下端接 MOSFET 汲極，源極接地；二極體與線圈並聯，陰極朝正 12 伏；擴充板 PWM 輸出接閘極，閘極另有 10 千歐電阻接地。導通時電流從正 12 伏經線圈、汲極、源極到地；關斷時線圈電流經二極體繞回。</desc>
+      <defs>
+        <marker id="arrB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d45500"/></marker>
+        <marker id="arrC" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker>
+      </defs>
+      <g stroke="#111" stroke-width="2" fill="none">
+        <line x1="60" y1="50" x2="640" y2="50"/>
+        <line x1="60" y1="380" x2="640" y2="380"/>
+        <line x1="420" y1="50" x2="420" y2="90"/>
+        <path d="M420,90 a14,12 0 0 1 0,24 a14,12 0 0 1 0,24 a14,12 0 0 1 0,24 a14,12 0 0 1 0,24 a14,12 0 0 1 0,24" stroke="#d45500" stroke-width="3"/>
+        <line x1="420" y1="210" x2="420" y2="240"/>
+        <line x1="560" y1="50" x2="560" y2="110"/>
+        <line x1="560" y1="150" x2="560" y2="240"/>
+        <line x1="420" y1="240" x2="560" y2="240"/>
+        <line x1="420" y1="240" x2="420" y2="262"/>
+        <line x1="420" y1="262" x2="400" y2="262"/>
+        <line x1="400" y1="255" x2="400" y2="270"/>
+        <line x1="400" y1="280" x2="400" y2="295"/>
+        <line x1="400" y1="305" x2="400" y2="320"/>
+        <line x1="400" y1="312" x2="420" y2="312"/>
+        <line x1="420" y1="312" x2="420" y2="380"/>
+        <line x1="400" y1="287" x2="420" y2="287"/>
+        <line x1="420" y1="287" x2="420" y2="312"/>
+        <line x1="388" y1="258" x2="388" y2="318"/>
+        <line x1="240" y1="300" x2="388" y2="300"/>
+        <line x1="300" y1="300" x2="300" y2="315"/>
+        <path d="M300,315 l-8,5 l16,8 l-16,8 l16,8 l-16,8 l8,5"/>
+        <line x1="300" y1="357" x2="300" y2="380"/>
+      </g>
+      <path d="M546,150 L574,150 L560,122 z" fill="#111"/>
+      <line x1="544" y1="120" x2="576" y2="120" stroke="#111" stroke-width="3"/>
+      <line x1="560" y1="110" x2="560" y2="120" stroke="#111" stroke-width="2"/>
+      <path d="M402,287 l9,-5 v10 z" fill="#111"/>
+      <g fill="#111"><circle cx="420" cy="50" r="4"/><circle cx="560" cy="50" r="4"/><circle cx="420" cy="240" r="4"/><circle cx="300" cy="300" r="4"/><circle cx="300" cy="380" r="4"/><circle cx="420" cy="380" r="4"/></g>
+      <circle cx="240" cy="300" r="4" fill="#fff" stroke="#111" stroke-width="2"/>
+      <path d="M452,62 V228 M452,250 H462 V368" stroke="#d45500" stroke-width="2.5" stroke-dasharray="7 5" fill="none" marker-end="url(#arrB)"/>
+      <path d="M440,200 V226 H540 V70 H440 V100" stroke="#555" stroke-width="1.6" stroke-dasharray="2 4" fill="none" marker-end="url(#arrC)"/>
+      <g font-size="14" fill="#111">
+        <text x="60" y="38" class="m" font-weight="500">+12 V</text>
+        <text x="60" y="406" class="m" font-weight="500">GND</text>
+        <text x="106" y="406">（12 V 電源負極、擴充板 GND、控制板 GND 接在一起）</text>
+        <text x="390" y="155" text-anchor="end">線圈</text>
+        <text x="586" y="132">1N5819</text>
+        <text x="586" y="151" fill="#555">有環的那端朝 +12 V</text>
+        <text x="432" y="276" class="m" font-size="13">D</text>
+        <text x="432" y="336" class="m" font-size="13">S</text>
+        <text x="380" y="294" class="m" font-size="13" text-anchor="end">G</text>
+        <text x="476" y="300">IRLZ44N</text>
+        <text x="60" y="292">擴充板第 n 路</text>
+        <text x="60" y="311" fill="#555">訊號針（PWM）</text>
+        <text x="60" y="330" fill="#555" font-size="12">（板上已串 220 Ω）</text>
+        <text x="314" y="345">10 kΩ</text>
+        <text x="476" y="352" fill="#943c00" font-size="13">開：電流往下流到 GND</text>
+        <text x="586" y="200" fill="#555" font-size="13">關：線圈的電流</text>
+        <text x="586" y="218" fill="#555" font-size="13">經二極體繞回</text>
+      </g>
+    </svg></div><figcaption>粗虛線是導通時的電流。細點線是關掉的瞬間，電流經過二極體繞回線圈。實心圓點表示線有接在一起。</figcaption></figure>
+    <div class="scrollx tb"><table>
+      <thead><tr><th>零件</th><th>做什麼</th></tr></thead>
+      <tbody>
+        <tr><th>IRLZ44N</th><td>MOSFET，讓小訊號開關 12 V 的電流。型號要有 L，IRFZ44N 不行。⁠<sup><a href="#s2" aria-label="來源 2">2</a></sup></td></tr>
+        <tr><th>1N5819</th><td>線圈斷電時會產生反向高壓，讓電流有地方走。<strong>接反等於把電源短路。</strong>⁠<sup><a href="#s3" aria-label="來源 3">3</a></sup></td></tr>
+        <tr><th>10 kΩ</th><td>把閘極拉到地。控制板還沒開機時，線圈不會自己通電。</td></tr>
+      </tbody>
+    </table></div>
+    <figure style="max-width:360px"><svg viewBox="0 0 300 210" role="img" aria-labelledby="toT">
+        <title id="toT">IRLZ44N 腳位（TO-220 包裝），印字面朝自己、腳朝下，由左到右是 G、D、S</title>
+        <rect x="95" y="10" width="110" height="40" fill="#d4d4d4" stroke="#111" stroke-width="2"/>
+        <circle cx="150" cy="30" r="9" fill="#fff" stroke="#111" stroke-width="2"/>
+        <rect x="95" y="50" width="110" height="80" fill="#111"/>
+        <text x="150" y="96" text-anchor="middle" fill="#fff" font-size="14" class="m">IRLZ44N</text>
+        <g fill="#bbb" stroke="#111" stroke-width="1.5"><rect x="112" y="130" width="8" height="55"/><rect x="146" y="130" width="8" height="55"/><rect x="180" y="130" width="8" height="55"/></g>
+        <g font-size="15" font-weight="700" text-anchor="middle" class="m"><text x="116" y="204">G</text><text x="150" y="204">D</text><text x="184" y="204">S</text></g>
+      </svg><figcaption>IRLZ44N 的腳位。背面金屬片和 D 相通，不要讓它碰到別的線。</figcaption></figure>
+    <p>擴充板 PCA9685 的 VCC 接 Uno 的 5 V，SDA 接 A4、SCL 接 A5，MOSFET 的閘極接第 0 路的 PWM。V＋端子空著。開關接 D2 和 GND。</p>
+    <p>用 ESP32 的話訊號只有 3.3 V，IRLZ44N 的資料表只保證 4 V 以上。要改用資料表有標 2.5 V 導通電阻的 MOSFET，或主頁那片雙 D4184 驅動板。這片板子用在懸浮版還沒有驗算過。</p>
+  </div>
+</section>
+
+<section id="parts">
+  <h2>列印零件</h2>
+  <div class="c">
+    <p>檔案在 <code>advanced_stl</code> 資料夾，<strong>和主頁的零件不能混用</strong>。骨架用 ABS 或 ASA，其他用 PLA 就好。</p>
+    <figure><p class="hint">圖可以左右滑動</p><div class="scrollx w8"><svg viewBox="0 0 900 580" role="img" aria-labelledby="prT prD">
+      <title id="prT">3D 列印零件尺寸（剖面）</title>
+      <desc id="prD">骨架以 ABS 或 ASA 列印，全長 42.4 毫米，外徑 8；上下擋片直徑 22、厚 1.5，內側相距 25；上擋片以上 4，下擋片以下 10.4；下方孔直徑 6.2、從下端算深 31.9；上方導孔直徑 3.4；頂端凹槽直徑 5.6、深 1.2。固定環直徑 8、厚 1、孔 3.4。按壓帽直徑 12、高 8，底部盲孔直徑 3.2、深 6。底座 40 乘 40、厚 7.5；管座內徑 8.2、外徑 12、高 6；開關凹槽 7.6 乘 6.2、深 3.5；底面感測器槽寬 4.2、深 1.6。</desc>
+      <defs><marker id="arrD" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#111"/></marker></defs>
+      <text x="110" y="28" text-anchor="middle" font-size="15" font-weight="700">1 線圈骨架</text>
+      <!-- 骨架：5 px/mm，z=18 在 y=50 -->
+      <rect x="90" y="50" width="40" height="212" fill="#e5e5e5" stroke="#111" stroke-width="1.5"/>
+      <rect x="55" y="70" width="110" height="7.5" fill="#e5e5e5" stroke="#111" stroke-width="1.5"/>
+      <rect x="55" y="202.5" width="110" height="7.5" fill="#e5e5e5" stroke="#111" stroke-width="1.5"/>
+      <rect x="96" y="50" width="28" height="6" fill="#fff"/>
+      <rect x="101.5" y="56" width="17" height="46.5" fill="#fff"/>
+      <rect x="94.5" y="102.5" width="31" height="159.5" fill="#fff"/>
+      <g stroke="#111" stroke-width="1" fill="none">
+        <line x1="40" y1="50" x2="40" y2="262" marker-start="url(#arrD)" marker-end="url(#arrD)"/><line x1="36" y1="50" x2="88" y2="50" stroke-dasharray="2 3"/><line x1="36" y1="262" x2="88" y2="262" stroke-dasharray="2 3"/>
+        <line x1="178" y1="50" x2="178" y2="70" marker-start="url(#arrD)" marker-end="url(#arrD)"/>
+        <line x1="178" y1="77.5" x2="178" y2="202.5" marker-start="url(#arrD)" marker-end="url(#arrD)"/>
+        <line x1="178" y1="210" x2="178" y2="262" marker-start="url(#arrD)" marker-end="url(#arrD)"/>
+        <line x1="132" y1="50" x2="182" y2="50" stroke-dasharray="2 3"/><line x1="167" y1="70" x2="182" y2="70" stroke-dasharray="2 3"/><line x1="167" y1="77.5" x2="182" y2="77.5" stroke-dasharray="2 3"/>
+        <line x1="167" y1="202.5" x2="182" y2="202.5" stroke-dasharray="2 3"/><line x1="167" y1="210" x2="182" y2="210" stroke-dasharray="2 3"/><line x1="132" y1="262" x2="182" y2="262" stroke-dasharray="2 3"/>
+      </g>
+      <g font-size="14">
+        <text x="32" y="160" text-anchor="end" class="m">42.4</text>
+        <text x="186" y="64" class="m">4</text>
+        <text x="186" y="140" class="m">25</text><text x="186" y="156" fill="#555">擋片內側</text>
+        <text x="186" y="244" class="m">10.4</text>
+      </g>
+      <g font-size="14" fill="#111">
+        <text x="20" y="294">擋片 <tspan class="m">Ø22</tspan>、厚 <tspan class="m">1.5</tspan>；管外徑 <tspan class="m">Ø8</tspan></text>
+        <text x="20" y="316">下方孔 <tspan class="m">Ø6.2</tspan>（磁鐵棒），從下端算深 <tspan class="m">31.9</tspan></text>
+        <text x="20" y="338">上方導孔 <tspan class="m">Ø3.4</tspan>（推桿），變細處＝頂端擋塊</text>
+        <text x="20" y="360">頂端凹槽 <tspan class="m">Ø5.6</tspan>、深 <tspan class="m">1.2</tspan>（這版不用）</text>
+        <text x="20" y="382" fill="#555">直立列印；上擋片另印（孔 <tspan class="m">Ø7.6</tspan>），黏在上端台階</text>
+      </g>
+      <!-- 底座 -->
+      <text x="400" y="28" font-size="15" font-weight="700">2 底座</text>
+      <rect x="420" y="100" width="200" height="37.5" fill="#e5e5e5" stroke="#111" stroke-width="1.5"/>
+      <rect x="490" y="70" width="9.5" height="30" fill="#e5e5e5" stroke="#111" stroke-width="1.5"/>
+      <rect x="540.5" y="70" width="9.5" height="30" fill="#e5e5e5" stroke="#111" stroke-width="1.5"/>
+      <rect x="501" y="100" width="38" height="17.5" fill="#fff" stroke="#111" stroke-width="1"/>
+      <rect x="509.5" y="129.5" width="21" height="8" fill="#fff" stroke="#111" stroke-width="1" stroke-dasharray="3 2"/>
+      <g stroke="#111" stroke-width="1" fill="none">
+        <line x1="420" y1="156" x2="620" y2="156" marker-start="url(#arrD)" marker-end="url(#arrD)"/>
+        <line x1="632" y1="100" x2="632" y2="137.5" marker-start="url(#arrD)" marker-end="url(#arrD)"/>
+        <line x1="622" y1="100" x2="636" y2="100" stroke-dasharray="2 3"/><line x1="622" y1="137.5" x2="636" y2="137.5" stroke-dasharray="2 3"/>
+      </g>
+      <text x="520" y="176" text-anchor="middle" font-size="14" class="m">40（40×40 方形）</text>
+      <text x="640" y="123" font-size="14" class="m">7.5</text>
+      <g font-size="14" fill="#111">
+        <text x="400" y="212">管座：內徑 <tspan class="m">8.2</tspan>、外徑 <tspan class="m">12</tspan>、高 <tspan class="m">6</tspan></text>
+        <text x="400" y="234">開關凹槽：<tspan class="m">7.6×6.2</tspan>、深 <tspan class="m">3.5</tspan>，開關頂面與底座頂面齊平</text>
+        <text x="400" y="256">開關腳距 <tspan class="m">6.5×4.5</tspan>：四隻腳各有 <tspan class="m">2×2</tspan> 方孔通到底面</text>
+        <text x="400" y="278">底面感測器槽（感測器版，虛線）：寬 <tspan class="m">4.2</tspan>、深 <tspan class="m">1.6</tspan>，</text>
+        <text x="400" y="300" fill="#555">從兩排腳中間穿過、開到邊緣；底面四角加 <tspan class="m">3</tspan> 高墊腳</text>
+        <text x="400" y="326" fill="#555">骨架下端插進管座、頂在底座頂面上，開關按鈕</text>
+        <text x="400" y="348" fill="#555">從骨架下方孔伸進去約 <tspan class="m">0.9</tspan>，磁鐵棒就坐在按鈕上</text>
+      </g>
+      <line x1="390" y1="380" x2="890" y2="380" stroke="#d4d4d4"/>
+      <!-- 固定環、按壓帽 -->
+      <text x="400" y="410" font-size="15" font-weight="700">3 固定環　4 按壓帽</text>
+      <rect x="420" y="432" width="11.5" height="5" fill="#e5e5e5" stroke="#111" stroke-width="1.5"/>
+      <rect x="448.5" y="432" width="11.5" height="5" fill="#e5e5e5" stroke="#111" stroke-width="1.5"/>
+      <g font-size="14" fill="#111">
+        <text x="484" y="434">固定環 <tspan class="m">Ø8</tspan>、厚 <tspan class="m">1</tspan>、孔 <tspan class="m">Ø3.4</tspan></text>
+        <text x="484" y="454" fill="#555">黏在骨架頂端</text>
+      </g>
+      <path d="M420,476 h60 v40 h-22.5 v-30 h-15 v30 h-22.5 z" fill="#e5e5e5" stroke="#111" stroke-width="1.5"/>
+      <g font-size="14" fill="#111">
+        <text x="500" y="492">按壓帽 <tspan class="m">Ø12</tspan>、高 <tspan class="m">8</tspan></text>
+        <text x="500" y="512">底部盲孔 <tspan class="m">Ø3.2</tspan>、深 <tspan class="m">6</tspan></text>
+        <text x="400" y="546" fill="#555">推桿總長 <tspan class="m">30</tspan>：插進按壓帽 <tspan class="m">6</tspan>、露出 <tspan class="m">24</tspan></text>
+        <text x="400" y="568" fill="#555">磁鐵棒在最低點時，按壓帽底面離固定環 <tspan class="m">1.5</tspan></text>
+      </g>
+    </svg></div><figcaption>剖面圖，單位 mm。</figcaption></figure>
+    <div class="scrollx tb"><table class="st dl">
+      <thead><tr><th>檔案</th><th>零件</th><th>怎麼印</th></tr></thead>
+      <tbody>
+        <tr><td><a href="advanced_stl/bobbin.stl" download>bobbin.stl</a></td><th>骨架</th><td>直立，下端朝下</td></tr>
+        <tr><td><a href="advanced_stl/top_flange.stl" download>top_flange.stl</a></td><th>上擋片</th><td>平放</td></tr>
+        <tr><td><a href="advanced_stl/retainer.stl" download>retainer.stl</a></td><th>固定環</th><td>平放</td></tr>
+        <tr><td><a href="advanced_stl/cap.stl" download>cap.stl</a></td><th>按壓帽</th><td>頂面朝下</td></tr>
+        <tr><td><a href="advanced_stl/base.stl" download>base.stl</a></td><th>底座</th><td>墊腳朝下，要先照上面說的改</td></tr>
+        <tr><td><a href="advanced_stl/shims.stl" download>shims.stl</a></td><th>校正片</th><td>平放，一次 12 片，刻著高度。全班共用一組</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section id="make">
+  <h2>做一顆</h2>
+  <div class="c">
+    <p>繞線、去漆、找開關的腳，和<a href="index.html#build">主頁的組裝</a>一樣。不同的是這幾步：</p>
+    <ol class="steps">
+      <li><strong>裝感測器</strong><p>放進底座底面的槽，印字面朝上，焊上三條線和電容。</p></li>
+      <li><strong>焊驅動電路</strong><p>通電前再檢查一次：二極體有環的那端朝 +12 V，所有 GND 接在一起。</p></li>
+      <li><strong>測方向</strong><p>磁鐵棒 N 極朝上，直接放進骨架，還不要裝推桿。上傳程式，打開序列埠監控視窗（115200），送出 <code>c</code>，線圈會全開一下。磁鐵棒往上跳就對了，往下吸就對調線圈的兩條線。方向確定以後，線圈的線不要再動。</p></li>
+      <li><strong>量線圈的磁場</strong><p>把磁鐵棒倒出來，再送一次 <code>c</code>，把印出來的 <code>COIL_ADC</code> 填回程式。</p></li>
+      <li><strong>組合</strong><p>推桿黏在磁鐵棒的 N 極面正中央，從骨架下方穿上去，黏固定環，再黏按壓帽。</p></li>
+      <li><strong>校正高度</strong><p>壓到底，讓線圈關掉。校正片一片一片卡在固定環和按壓帽之間，磁鐵棒就在 0、1、2 到 11 mm 高。記下序列埠第一欄的讀值，填進程式的 <code>calAdc</code>。</p></li>
+      <li><strong>調到不晃</strong><p>會上下晃，先把 <code>KP</code> 調小，再把 <code>KD</code> 一點一點調大。反應太慢就反過來。</p></li>
+      <li><strong>熱測試</strong><p>停在高處五分鐘，摸線圈外側。燙到摸不住，就把目標高度降低。磁鐵超過 80 °C 會開始失去磁力。</p></li>
+    </ol>
+    <p>下載：<a href="sketch/sensor_one/sensor_one.ino" download>sensor_one.ino</a></p>
+    <details><summary>看程式 sensor_one.ino</summary><pre tabindex="0" aria-label="懸浮版一顆的程式"><code><span class="cm">// 一顆電磁鐵（感測器版，進階款）</span>
+<span class="cm">// 開關正下方放一顆線性霍爾感測器 DRV5055A2，程式隨時知道磁鐵棒的高度，</span>
+<span class="cm">// 用回授控制把它撐在目標高度。手壓下去再放開，目標高度就改成放開的位置。</span>
+<span class="cm">// 壓到底碰到開關＝在下面（線圈關掉）；再按一下、手放開後升回上次的高度。</span>
+#include &lt;Wire.h&gt;
+#include &lt;Adafruit_PWMServoDriver.h&gt;
+
+Adafruit_PWMServoDriver pwm;
+const int COIL    = 0;            <span class="cm">// 擴充板第 0 路</span>
+const int SW_PIN  = 2;            <span class="cm">// 開關接 D2、GND</span>
+const int HALL    = A0;           <span class="cm">// 霍爾感測器輸出</span>
+
+<span class="cm">// ---- 校正表：線圈關掉時，磁鐵棒在 0～11 mm 高度的感測器讀值 ----</span>
+<span class="cm">// 預設值是用模型算的（Uno、5 V、感測器面到磁鐵棒底面 7 mm），一定要照「校正」步驟自己量過再填。</span>
+const int CAL_N = 12;
+int calAdc[CAL_N] = {872, 789, 730, 688, 656, 632, 613, 597, 585, 575, 567, 561};
+<span class="cm">// 線圈全開時，線圈自己的磁場讓讀值多出多少（拿掉磁鐵棒、全開時量）</span>
+float COIL_ADC = 11.4;
+<span class="cm">// 各高度撐住磁鐵棒大約要的工作週期（模型算的起始值，移動部分 5 g）</span>
+float dutyFF[CAL_N] = {0.127, 0.127, 0.128, 0.129, 0.132, 0.135, 0.141, 0.149, 0.161, 0.180, 0.213, 0.276};
+
+<span class="cm">// ---- 控制參數（要實際調） ----</span>
+float KP = 0.020;                 <span class="cm">// 每差 1 mm 加多少工作週期</span>
+float KI = 0.040;
+float KD = 0.0012;
+const float H_MAX = 10.5;         <span class="cm">// 目標高度上限（mm）</span>
+
+enum Mode { DOWN, HOVER, FOLLOW };
+Mode mode = DOWN;
+float target = 8.0, lastTarget = 8.0;
+float h = 0, hFilt = 0, hPrev = 0, integ = 0, duty = 0, stillRef = 0;
+int stillCount = 0;
+bool arrived = false;              <span class="cm">// 升到目標附近了沒；還在升的時候不判斷「被手壓住」</span>
+unsigned long lowSince = 0, stillSince = 0, lastTick = 0;
+bool wentDownThisPress = false, rawLast = false, stable = false;
+unsigned long changedAt = 0;
+
+void setCoil(float d) { duty = constrain(d, 0.0, 1.0); pwm.setPin(COIL, (uint16_t)(duty * 4095)); }
+
+float ffAt(float x) {             <span class="cm">// 查表（線性內插）</span>
+  x = constrain(x, 0, CAL_N - 1); int i = (int)x; if (i &gt;= CAL_N - 1) return dutyFF[CAL_N - 1];
+  return dutyFF[i] + (dutyFF[i + 1] - dutyFF[i]) * (x - i);
+}
+
+float heightFromAdc(float a) {    <span class="cm">// 讀值→高度（mm），讀值隨高度變小</span>
+  a -= COIL_ADC * duty;           <span class="cm">// 扣掉線圈自己的磁場</span>
+  if (a &gt;= calAdc[0]) return 0;
+  for (int i = 0; i &lt; CAL_N - 1; i++)
+    if (a &lt;= calAdc[i] &amp;&amp; a &gt;= calAdc[i + 1]) return i + (calAdc[i] - a) / float(calAdc[i] - calAdc[i + 1]);
+  return CAL_N - 1;
+}
+
+void onPress() {
+  if (mode != DOWN) { mode = DOWN; setCoil(0); wentDownThisPress = true; }
+}
+void onRelease() {
+  if (wentDownThisPress) { wentDownThisPress = false; return; }
+  if (mode == DOWN) { delay(50); target = lastTarget; arrived = false; mode = HOVER; }
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(SW_PIN, INPUT_PULLUP);
+  if (!pwm.begin()) { while (true) delay(100); }
+  pwm.setPWMFreq(1000);
+  Wire.setClock(400000);          <span class="cm">// I²C 用 400 kHz，迴圈比較快</span>
+  setCoil(0);
+}
+
+void measureCoil() {              <span class="cm">// 序列埠送 c：還沒放磁鐵棒時，量線圈全開讓讀值多出多少</span>
+  long base = 0, on = 0;
+  setCoil(0); delay(200);   for (int k = 0; k &lt; 200; k++) base += analogRead(HALL);
+  setCoil(1.0); delay(200); for (int k = 0; k &lt; 200; k++) on += analogRead(HALL);
+  setCoil(0);
+  Serial.print("COIL_ADC = "); Serial.println((on - base) / 200.0, 1);
+}
+
+void loop() {
+  if (Serial.available() &amp;&amp; Serial.read() == 'c' &amp;&amp; mode == DOWN) measureCoil();
+  <span class="cm">// 開關（去彈跳）</span>
+  bool raw = (digitalRead(SW_PIN) == LOW);
+  if (raw != rawLast) { rawLast = raw; changedAt = millis(); }
+  if (millis() - changedAt &gt; 20 &amp;&amp; raw != stable) { stable = raw; if (stable) onPress(); else onRelease(); }
+
+  unsigned long now = millis();
+  if (now - lastTick &lt; 2) return;                 <span class="cm">// 每 2 毫秒控制一次</span>
+  float dt = (now - lastTick) / 1000.0; lastTick = now;
+
+  int a = 0; for (int k = 0; k &lt; 4; k++) a += analogRead(HALL);   <span class="cm">// 讀四次平均，壓掉 PWM 的漣波</span>
+  h = heightFromAdc(a / 4.0);
+  hFilt += 0.3 * (h - hFilt);
+
+  static unsigned long lastPrint = 0;   <span class="cm">// 序列埠監控：原始讀值、高度、目標、工作週期（校正時看第一欄）</span>
+  if (now - lastPrint &gt; 100) {
+    lastPrint = now;
+    Serial.print(a / 4); Serial.print('\t'); Serial.print(hFilt, 2); Serial.print('\t');
+    Serial.print(target, 2); Serial.print('\t'); Serial.println(duty, 3);
+  }
+
+  if (mode == DOWN) { setCoil(0); hPrev = hFilt; return; }
+
+  if (mode == HOVER) {
+    if (fabs(hFilt - target) &lt; 0.8) arrived = true;
+    if (arrived &amp;&amp; hFilt &lt; target - 1.5) { if (!lowSince) lowSince = now; } else lowSince = 0;
+    if (lowSince &amp;&amp; now - lowSince &gt; 150) { mode = FOLLOW; stillSince = now; stillCount = 0; stillRef = hFilt; lowSince = 0; }  <span class="cm">// 被手壓住了</span>
+  } else {                                        <span class="cm">// FOLLOW：目標跟著手走，手放開就停在那裡</span>
+    target = hFilt;                             <span class="cm">// integ 不歸零：它記住「這顆實際要多出多少力」，放手才撐得住</span>
+    if (now - stillSince &gt;= 100) {                <span class="cm">// 每 0.1 秒比一次：0.3 秒內移動不到 0.3 mm 就算手放開了</span>
+      stillSince = now;
+      stillCount = (fabs(hFilt - stillRef) &lt; 0.3) ? stillCount + 1 : 0;
+      stillRef = hFilt;
+    }
+    if (stillCount &gt;= 3) { target = min(hFilt, H_MAX); lastTarget = target; stillCount = 0; mode = HOVER; }
+  }
+
+  float e = target - hFilt;
+  integ = constrain(integ + e * dt, -2.0, 2.0);
+  float dh = (hFilt - hPrev) / dt; hPrev = hFilt;
+  setCoil(ffAt(target) + KP * e + KI * integ - KD * dh);
+}</code></pre></details>
+  </div>
+</section>
+
+<section id="grid">
+  <h2>8×8</h2>
+  <div class="c">
+    <p>每顆一組 MOSFET，4 片 PCA9685 控制。64 個感測器用 4 片 CD74HC4067 分四組，接到 ESP32 的 4 支類比腳。</p>
+    <figure><p class="hint">圖可以左右滑動</p><div class="scrollx w8"><svg viewBox="0 0 760 290" role="img" aria-labelledby="asT asD">
+      <title id="asT">感測器版 8×8 架構</title>
+      <desc id="asD">ESP32 接 I²C 匯流排，匯流排接 4 片 PCA9685 驅動 64 組 MOSFET 與線圈，也接 5 片 MCP23017 讀 64 個開關；64 個霍爾感測器接 4 顆 CD74HC4067 多工器，多工器用 4 支類比腳與 S0 到 S3 四支選擇腳接 ESP32。</desc>
+      <defs><marker id="arrE" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#111"/></marker></defs>
+      <g stroke="#111" stroke-width="2" fill="#fff">
+        <rect x="20" y="110" width="130" height="80"/>
+        <rect x="210" y="30" width="190" height="56"/><rect x="450" y="30" width="130" height="56"/><rect x="620" y="30" width="125" height="56" fill="#ffe3cd" stroke="#d45500"/>
+        <rect x="210" y="122" width="190" height="56"/><rect x="620" y="122" width="125" height="56"/>
+        <rect x="210" y="214" width="190" height="56"/><rect x="620" y="214" width="125" height="56"/>
+      </g>
+      <g stroke="#111" stroke-width="2" fill="none">
+        <line x1="150" y1="150" x2="180" y2="150"/><line x1="180" y1="58" x2="180" y2="150" stroke-width="4"/>
+        <line x1="180" y1="58" x2="208" y2="58"/><line x1="180" y1="150" x2="208" y2="150"/>
+        <line x1="400" y1="58" x2="448" y2="58" marker-end="url(#arrE)"/><line x1="580" y1="58" x2="618" y2="58" marker-end="url(#arrE)"/>
+        <line x1="620" y1="150" x2="402" y2="150" marker-end="url(#arrE)"/>
+        <line x1="620" y1="242" x2="402" y2="242" marker-end="url(#arrE)"/>
+        <path d="M85,190 V242 H208" marker-end="url(#arrE)"/>
+      </g>
+      <g text-anchor="middle">
+        <text x="85" y="146" font-size="16" font-weight="700">ESP32</text><text x="85" y="168" font-size="12" fill="#555">控制板</text>
+        <text x="305" y="54" font-size="15" font-weight="500" class="m">PCA9685 ×4</text><text x="305" y="74" font-size="12" fill="#555" class="m">0x40～0x43</text>
+        <text x="515" y="62" font-size="14" font-weight="700">MOSFET ×64</text>
+        <text x="682" y="62" font-size="14" font-weight="700">線圈 ×64</text>
+        <text x="305" y="146" font-size="15" font-weight="500" class="m">MCP23017 ×5</text><text x="305" y="166" font-size="12" fill="#555" class="m">0x20～0x24</text>
+        <text x="682" y="154" font-size="14" font-weight="700">開關 ×64</text>
+        <text x="305" y="238" font-size="15" font-weight="500" class="m">CD74HC4067 ×4</text><text x="305" y="258" font-size="12" fill="#555">十六選一多工器</text>
+        <text x="682" y="246" font-size="14" font-weight="700">霍爾感測器 ×64</text>
+      </g>
+      <g font-size="12" fill="#555"><text x="186" y="30">I²C</text><text x="96" y="232">4 支類比腳＋S0～S3</text></g>
+    </svg></div></figure>
+    <ul>
+      <li><strong>感測器翻面裝，改用 3.3 V。</strong>ESP32 的類比輸入在 150～2450 mV 之間才準。⁠<sup><a href="#s4" aria-label="來源 4">4</a></sup>印字面朝下時，輸出大約落在 0.6～1.5 V。</li>
+      <li><strong>安全線。</strong>4 片 PCA9685 的 OE 都接到 GPIO 4，I²C 出問題時程式可以把全部線圈關掉。</li>
+      <li><strong>開關。</strong>MCP23017 要 5 片，GPA7 和 GPB7 不能當輸入，接法和主頁一樣。</li>
+      <li><strong>電源。</strong>照上面的工作週期算，64 顆平均約 4～8 A，加上升起時的瞬間電流，要 12 V 15 A 以上。</li>
+      <li><strong>校正。</strong>開機時磁鐵棒都落在最低點，程式趁這時候歸零。現在 64 顆共用一張校正表，要準就得每顆都量。</li>
+    </ul>
+    <p>下載：<a href="sketch/sensor_grid/sensor_grid.ino" download>sensor_grid.ino</a>。送 <code>w</code> 會開始高低不同的波浪。</p>
+    <details><summary>看程式 sensor_grid.ino</summary><pre tabindex="0" aria-label="懸浮版 8×8 的程式"><code><span class="cm">// 8×8 電磁鐵陣列（感測器版，用 ESP32）</span>
+<span class="cm">// 每顆：MOSFET 驅動線圈＋開關＋DRV5055A2 霍爾感測器（3.3 V 供電、印字面朝下，</span>
+<span class="cm">// 輸出落在 ESP32 類比輸入準確的 150～2450 mV 內）。</span>
+<span class="cm">// 4 片 PCA9685（0x40～0x43）驅動、5 片 MCP23017（0x20～0x24）讀開關、</span>
+<span class="cm">// 4 顆 CD74HC4067 十六選一多工器把 64 個感測器分四組接到 ESP32 的 4 支類比腳。</span>
+<span class="cm">// 手壓：壓下放開就停在那個高度；壓到底＝在下面；再按一下放開＝升回原來的高度。</span>
+<span class="cm">// 程式動畫：序列埠送 w，64 顆照正弦波上下（任意高度）。</span>
+#include &lt;Wire.h&gt;
+#include &lt;Adafruit_PWMServoDriver.h&gt;
+#include &lt;Adafruit_MCP23X17.h&gt;
+
+Adafruit_PWMServoDriver pwm[4] = {Adafruit_PWMServoDriver(0x40), Adafruit_PWMServoDriver(0x41), Adafruit_PWMServoDriver(0x42), Adafruit_PWMServoDriver(0x43)};
+Adafruit_MCP23X17 mcp[5];
+
+<span class="cm">// 開關接在哪裡：SW_AT[排][欄]。百位數＝第幾片 MCP23017，後兩位＝腳的編號（0～6＝GPA0～GPA6，8～14＝GPB0～GPB6）。</span>
+<span class="cm">// 7 號（GPA7）和 15 號（GPB7）只能當輸出，不能接開關，所以每排最右邊那顆改接到第 4 片。</span>
+const int SW_AT[8][8] = {
+  {  0,   1,   2,   3,   4,   5,   6, 400},
+  {  8,   9,  10,  11,  12,  13,  14, 401},
+  {100, 101, 102, 103, 104, 105, 106, 402},
+  {108, 109, 110, 111, 112, 113, 114, 403},
+  {200, 201, 202, 203, 204, 205, 206, 404},
+  {208, 209, 210, 211, 212, 213, 214, 405},
+  {300, 301, 302, 303, 304, 305, 306, 406},
+  {308, 309, 310, 311, 312, 313, 314, 408}};
+
+const int ADC_PIN[4] = {36, 39, 34, 35};        <span class="cm">// 第 m 顆多工器的輸出（ADC1 的腳）</span>
+const int SEL_PIN[4] = {25, 26, 27, 13};        <span class="cm">// 四顆多工器的 S0～S3 共用這四支腳</span>
+const int OE_PIN = 4;                           <span class="cm">// 四片 PCA9685 的 OE 都接這裡：HIGH＝所有線圈關掉，不必靠 I²C</span>
+const int N = 64, CAL_N = 12;
+
+<span class="cm">// 校正表（線圈關、0～11 mm 的讀值）：模型估的 ESP32 起始值，每顆都要實測</span>
+int calAdc[CAL_N] = {3359, 3057, 2844, 2689, 2573, 2484, 2415, 2360, 2316, 2280, 2251, 2226};
+float COIL_ADC = 41.3;            <span class="cm">// 線圈全開時線圈磁場讓讀值多出的量</span>
+float dutyFF[CAL_N] = {0.127, 0.127, 0.128, 0.129, 0.132, 0.135, 0.141, 0.149, 0.161, 0.180, 0.213, 0.276};
+float KP = 0.020, KI = 0.080, KD = 0.0003;   <span class="cm">// 64 顆一輪約 10 毫秒，比一顆的版本慢，KD 要小，太大會抖</span>
+const float H_MAX = 10.5;
+
+enum Mode : uint8_t { DOWN, HOVER, FOLLOW };
+Mode mode[N]; float target[N], lastTarget[N], hFilt[N], hPrev[N], integ[N], duty[N], stillRef[N];
+int calOffset[N]; uint8_t stillCount[N];
+unsigned long lowSince[N], stillT[N], swChanged[N];
+bool swRaw[N], swStable[N], wentDown[N];
+bool arrived[N];                  <span class="cm">// 升到目標附近了沒；還在升的時候不判斷「被手壓住」</span>
+bool anim = false;
+
+uint16_t onReg[N], offReg[N];
+void setCoil(int i, float d) {    <span class="cm">// 先記下來，等 sendCoils() 一片一次送出去，比一路一路寫快一倍</span>
+  duty[i] = constrain(d, 0.0, 1.0);
+  uint16_t t = (uint16_t)(duty[i] * 4095), on = (i * 64) % 4096;
+  if (t == 0) { onReg[i] = 0; offReg[i] = 4096; } else if (t &gt;= 4095) { onReg[i] = 4096; offReg[i] = 0; } else { onReg[i] = on; offReg[i] = (on + t) % 4096; }
+}
+int sendFail = 0;                 <span class="cm">// 連續幾輪有晶片沒回應</span>
+void sendCoils() {                <span class="cm">// 每片一次寫 64 個位元組（從暫存器 0x06 開始）；每一輪都重送，漏一次下一輪就補上</span>
+  bool ok = true;
+  for (int b = 0; b &lt; 4; b++) {
+    Wire.beginTransmission(0x40 + b); Wire.write(0x06);
+    for (int i = b * 16; i &lt; b * 16 + 16; i++) { Wire.write(onReg[i] &amp; 255); Wire.write(onReg[i] &gt;&gt; 8); Wire.write(offReg[i] &amp; 255); Wire.write(offReg[i] &gt;&gt; 8); }
+    if (Wire.endTransmission() != 0) ok = false;
+  }
+  sendFail = ok ? 0 : sendFail + 1;
+  digitalWrite(OE_PIN, sendFail &lt; 3 ? LOW : HIGH);   <span class="cm">// 連續 3 輪有晶片沒回應：全部斷電，接回來自動恢復</span>
+}
+float ffAt(float x) { x = constrain(x, 0, CAL_N - 1); int k = (int)x; if (k &gt;= CAL_N - 1) return dutyFF[CAL_N - 1]; return dutyFF[k] + (dutyFF[k + 1] - dutyFF[k]) * (x - k); }
+float heightOf(int i, float a) {
+  a -= calOffset[i] + COIL_ADC * duty[i];
+  if (a &gt;= calAdc[0]) return 0;
+  for (int k = 0; k &lt; CAL_N - 1; k++) if (a &lt;= calAdc[k] &amp;&amp; a &gt;= calAdc[k + 1]) return k + (calAdc[k] - a) / float(calAdc[k] - calAdc[k + 1]);
+  return CAL_N - 1;
+}
+void readAll(int raw[N]) {        <span class="cm">// 16 個選擇狀態 × 4 支類比腳＝64 個讀值</span>
+  for (int c = 0; c &lt; 16; c++) {
+    for (int b = 0; b &lt; 4; b++) digitalWrite(SEL_PIN[b], (c &gt;&gt; b) &amp; 1);
+    delayMicroseconds(5);
+    for (int m = 0; m &lt; 4; m++) raw[m * 16 + c] = 4095 - analogRead(ADC_PIN[m]);  <span class="cm">// 感測器印字面朝下裝，讀值反過來</span>
+  }
+}
+void onPress(int i) { if (mode[i] != DOWN) { mode[i] = DOWN; setCoil(i, 0); wentDown[i] = true; } }
+void onRelease(int i) {
+  if (wentDown[i]) { wentDown[i] = false; return; }
+  if (mode[i] == DOWN) { target[i] = lastTarget[i]; arrived[i] = false; mode[i] = HOVER; }
+}
+
+void setup() {
+  pinMode(OE_PIN, OUTPUT); digitalWrite(OE_PIN, HIGH);   <span class="cm">// 先讓所有線圈斷電</span>
+  Serial.begin(115200);
+  for (int b = 0; b &lt; 4; b++) pinMode(SEL_PIN[b], OUTPUT);
+  Wire.begin(21, 22); Wire.setClock(400000);
+  for (int b = 0; b &lt; 4; b++) { pwm[b].begin(); pwm[b].setPWMFreq(1000); }
+  for (int b = 0; b &lt; 5; b++) { mcp[b].begin_I2C(0x20 + b); for (int p = 0; p &lt; 16; p++) mcp[b].pinMode(p, p % 8 == 7 ? OUTPUT : INPUT_PULLUP); }
+  for (int i = 0; i &lt; N; i++) { setCoil(i, 0); mode[i] = DOWN; target[i] = lastTarget[i] = 8.0; }
+  sendCoils();
+  delay(500);                     <span class="cm">// 線圈全關，沒有摩擦的磁鐵棒都會落到底</span>
+  int raw[N]; long sum[N] = {0};
+  for (int k = 0; k &lt; 32; k++) { readAll(raw); for (int i = 0; i &lt; N; i++) sum[i] += raw[i]; }
+  for (int i = 0; i &lt; N; i++) calOffset[i] = sum[i] / 32 - calAdc[0];   <span class="cm">// 開機自動歸零：讀 32 次平均，只讀一次會把雜訊當成零點</span>
+}
+
+void loop() {
+  static unsigned long last = 0, loops = 0, report = 0;
+  unsigned long now = millis();
+  if (Serial.available() &amp;&amp; Serial.read() == 'w') { anim = !anim; for (int i = 0; i &lt; N; i++) { arrived[i] = false; if (anim) mode[i] = HOVER; } }
+
+  uint16_t bits[5];               <span class="cm">// 開關</span>
+  for (int b = 0; b &lt; 5; b++) bits[b] = mcp[b].readGPIOAB();
+  for (int i = 0; i &lt; N; i++) {
+    int at = SW_AT[i / 8][i % 8]; bool r = !((bits[at / 100] &gt;&gt; (at % 100)) &amp; 1);
+    if (r != swRaw[i]) { swRaw[i] = r; swChanged[i] = now; }
+    if (now - swChanged[i] &gt; 20 &amp;&amp; r != swStable[i]) { swStable[i] = r; if (r) onPress(i); else onRelease(i); }
+  }
+
+  int raw[N]; readAll(raw);
+  float dt = max((now - last) / 1000.0, 0.001); last = now;
+  for (int i = 0; i &lt; N; i++) {
+    float h = heightOf(i, raw[i]);
+    hFilt[i] += 0.3 * (h - hFilt[i]);
+    if (mode[i] == DOWN) { if (duty[i] &gt; 0) setCoil(i, 0); hPrev[i] = hFilt[i]; continue; }
+    if (anim) target[i] = 5.0 + 4.0 * sin(now / 4000.0 * 2 * PI - (i % 8) * 0.8);   <span class="cm">// 4 秒一個來回；2 秒的話最多會落後 3 毫米多</span>
+    if (mode[i] == HOVER) {
+      if (fabs(hFilt[i] - target[i]) &lt; 0.8) arrived[i] = true;
+      if (!anim &amp;&amp; arrived[i] &amp;&amp; hFilt[i] &lt; target[i] - 1.5) { if (!lowSince[i]) lowSince[i] = now; } else lowSince[i] = 0;
+      if (lowSince[i] &amp;&amp; now - lowSince[i] &gt; 150) { mode[i] = FOLLOW; stillT[i] = now; stillCount[i] = 0; stillRef[i] = hFilt[i]; lowSince[i] = 0; }
+    } else {
+      target[i] = hFilt[i];       <span class="cm">// integ 不歸零：它記住「這顆實際要多出多少力」，放手才撐得住</span>
+      if (now - stillT[i] &gt;= 100) { stillT[i] = now; stillCount[i] = (fabs(hFilt[i] - stillRef[i]) &lt; 0.3) ? stillCount[i] + 1 : 0; stillRef[i] = hFilt[i]; }
+      if (stillCount[i] &gt;= 3) { target[i] = min(hFilt[i], H_MAX); lastTarget[i] = target[i]; mode[i] = HOVER; }
+    }
+    float e = target[i] - hFilt[i];
+    integ[i] = constrain(integ[i] + e * dt, -2.0f, 2.0f);
+    float dh = (hFilt[i] - hPrev[i]) / dt; hPrev[i] = hFilt[i];
+    setCoil(i, ffAt(target[i]) + KP * e + KI * integ[i] - KD * dh);
+  }
+
+  sendCoils();
+  loops++;                        <span class="cm">// 每秒印一次迴圈頻率：控制要穩，這個數字要夠高</span>
+  if (now - report &gt;= 1000) { Serial.print("loop Hz: "); Serial.println(loops); loops = 0; report = now; }
+}</code></pre></details>
+  </div>
+</section>
+</main>
+<footer><div class="wrap">
+  <h2>資料來源</h2>
+  <ol>
+    <li id="s1">Texas Instruments，<a href="https://www.ti.com/lit/ds/symlink/drv5055.pdf">DRV5055 資料表</a>：靈敏度、量測範圍、腳位、旁路電容。</li>
+    <li id="s2">Infineon，<a href="https://www.infineon.com/dgdl/irlz44npbf.pdf?fileId=5546d462533600a40153567217c32725">IRLZ44N 資料表</a>：導通電阻與腳位。</li>
+    <li id="s3">Vishay，<a href="https://www.vishay.com/docs/88525/1n5817.pdf">1N5817～1N5819 資料表</a>。</li>
+    <li id="s4">Espressif，<a href="https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf">ESP32 資料表</a>：類比輸入的有效範圍。</li>
+  </ol>
+  <p>磁場、工作週期、電流都是計算的結果，沒有實測。</p>
+</div></footer>
+<script>/* 寬圖、寬表真的超出畫面才提示可以滑動，並讓鍵盤也能捲 */
+function markOverflow(){document.querySelectorAll('.scrollx').forEach(b=>{const o=b.scrollWidth>b.clientWidth+2;b.parentElement.classList.toggle('of',o);if(o)b.setAttribute('tabindex','0');else b.removeAttribute('tabindex')})}
+addEventListener('resize',()=>{clearTimeout(window._r);window._r=setTimeout(markOverflow,150)});addEventListener('load',markOverflow);markOverflow();if(document.fonts)document.fonts.ready.then(markOverflow);
+</script>
+</body>
+</html>
