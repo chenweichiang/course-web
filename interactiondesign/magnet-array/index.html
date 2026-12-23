@@ -197,14 +197,14 @@ footer{border-top:2px solid var(--ink);padding:44px 0 70px;font-size:14.5px;line
         <tr><th>驅動板</th><td>雙 D4184</td><td>D4184 觸發開關驅動模組</td><td class="num">32</td></tr>
         <tr><th>二極體</th><td>1N5819</td><td>1N5819</td><td class="num">1</td></tr>
         <tr><th>自復保險絲</th><td>0.25 A</td><td>PTC 自復保險絲 0.25A</td><td class="num">10</td></tr>
-        <tr><th>電阻</th><td>100 kΩ，1 顆</td><td>電阻 100K 1/4W</td><td class="num na">未查</td></tr>
-        <tr><th>變壓器</th><td>12 V 1 A</td><td>變壓器 12V1A</td><td class="num">90</td></tr>
+        <tr><th>電阻</th><td>100 kΩ，用 1 顆，一包 20 顆</td><td>電阻 100K 1/4W</td><td class="num">10</td></tr>
+        <tr><th>變壓器</th><td>12 V，1 A 以上，接頭 5.5×2.1 mm</td><td>變壓器 12V2A</td><td class="num">120</td></tr>
         <tr><th>電源轉接頭</th><td>5.5×2.1 mm 母座，鎖螺絲的</td><td>DC 母頭 免焊 5.5x2.1</td><td class="num">8</td></tr>
         <tr><th>電線</th><td>杜邦線（公母、母母）、22 AWG 紅黑線（線圈用，AWG 是粗細，數字越小越粗）</td><td>杜邦線／22AWG 紅黑併線</td><td class="num">104</td></tr>
-        <tr class="sum"><th>一個人</th><td>不含沒查到的電阻</td><td></td><td class="num">853</td></tr>
+        <tr class="sum"><th>一個人</th><td></td><td></td><td class="num">893</td></tr>
       </tbody>
     </table></div>
-    <p>全班共用的另外約 572 元：PETG 線材 1 kg、AB 膠、3.0 mm 鑽頭、熱縮套管、熱熔膠條。</p>
+    <p>全班共用的另外約 460 元：PETG 線材 1 kg、AB 膠、3.0 mm 鑽頭、熱縮套管、熱熔膠條。</p>
     <p>手邊還要有：三用電表、烙鐵和焊錫、電鑽、電子秤、熱熔膠槍、吹熱縮套管的熱風槍或打火機、鋸子、砂紙、膠帶、USB Type-C 線。繞線要一根 M3 牙條（約 100 mm）、2 個螺帽、2 片墊圈。</p>
     <div class="boards">
       <figure><img src="img/b_esp32.jpg" width="640" height="460" loading="lazy" alt="ESP32 主板"><figcaption><b>主板 ESP32</b>跑程式，插在底板上。</figcaption></figure>
@@ -1144,7 +1144,7 @@ void loop() {
     <li id="s16">Ortner, M., &amp; Coliado Bandeira, L. G. (2020). Magpylib: A free Python package for magnetic field computation. <em>SoftwareX</em>, 11, 100466. <a href="https://doi.org/10.1016/j.softx.2020.100466">doi.org/10.1016/j.softx.2020.100466</a>。</li>
     <li id="s17"><a href="https://ngsolve.org/">NGSolve</a>：有限元素法軟體，用來算開關鐵蓋的吸力。</li>
   </ol>
-  <p>推力、摩擦範圍、感測器準度、溫度都是計算或模擬的結果，請以實測為準。白板草圖是照片，其他圖都是電腦算圖。版本 0.4.0。</p>
+  <p>推力、摩擦範圍、感測器準度、溫度都是計算或模擬的結果，請以實測為準。白板草圖是照片，其他圖都是電腦算圖。版本 0.4.1。</p>
   <p>江振維　<a href="https://course.interaction.tw/">課程總站</a></p>
 </div></footer>
 <script>/* 可以按的電磁鐵陣列：等角投影，單位 mm，尺寸照 cad/parts.py（底座 40、線圈 Ø20×25、帽 Ø12×8、行程 10.1）。
