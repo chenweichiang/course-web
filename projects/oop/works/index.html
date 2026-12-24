@@ -9,7 +9,7 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet" />
     <style>
       @font-face {
         font-family: 'Zhuque Fangsong';
@@ -42,7 +42,7 @@
       .work .cap { padding: 0.8rem 1rem 1.3rem; flex: 1; }
       .work .title { font-size: 1.05rem; font-weight: 700; line-height: 1.45; }
       .work .sub { font-weight: 400; color: #B9B6AD; margin-left: 0.5em; }
-      .work .by { font-family: 'IBM Plex Mono', Menlo, monospace; font-size: 0.8rem; color: #A3A097; margin-top: 0.2rem; overflow-wrap: anywhere; }
+      .work .name { font-size: 0.95rem; color: #D8D5CC; margin-top: 0.2rem; }
       .work .note { font-size: 0.8rem; color: #B9B6AD; margin-top: 0.3rem; }
       .work:hover img { transform: scale(1.04); }
       .work:hover .cap { background: #F4F2EC; }
@@ -106,7 +106,7 @@
           const title = el('div', 'title', w.title)
           if (w.sub) title.append(el('span', 'sub', w.sub))
           cap.append(title)
-          if (w.by) cap.append(el('div', 'by', w.by))
+          cap.append(el('div', 'name', w.name))
           if (w.note) cap.append(el('div', 'note', w.note))
           a.append(pic, cap)
           const li = el('li')

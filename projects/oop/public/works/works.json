@@ -1,114 +1,115 @@
 {
-  "_說明": "期末作品頁資料。一筆一件：title 作品名、sub 副名（選填）、by GitHub 帳號（帳號含學號的不填）、url 作品網址、img 縮圖（960x600 webp）、note 提醒（選填）。不放學生姓名。改完在 projects/oop 跑 npm run build，commit＋push 即上線。",
+  "_說明": "期末作品頁資料。一筆一件：title 作品名、sub 副名（選填）、name 作者姓名、url 作品網址、img 縮圖（960x600 webp）、note 提醒（選填）。不放學號。改完在 projects/oop 跑 npm run build，commit＋push 即上線。",
   "works": [
     {
       "title": "IceCore",
       "sub": "冰下湖",
-      "by": "zel1aq",
+      "name": "莊妍蓁",
       "url": "https://zel1aq.github.io/z-project/m6-zoo/",
       "img": "thumbs/zel1aq.webp"
     },
     {
       "title": "晶靈樹醫的森林",
       "sub": "",
-      "by": "zerookt",
+      "name": "林怡瑄",
       "url": "https://zerookt.github.io/0oneeez/m6-zoo/",
       "img": "thumbs/zerookt.webp"
     },
     {
       "title": "沙塵暴",
       "sub": "Siroccust",
-      "by": "lipinjenny",
+      "name": "利品蓉",
       "url": "https://lipinjenny.github.io/siroccust/",
       "img": "thumbs/lipinjenny.webp"
     },
     {
       "title": "截游體",
       "sub": "",
-      "by": "Diamond-0424",
+      "name": "江聞禹",
       "url": "https://diamond-0424.github.io/programming/m6-zoo/",
       "img": "thumbs/diamond-0424.webp"
     },
     {
       "title": "深海圖靈利維坦",
       "sub": "",
-      "by": "Kimihsu58",
+      "name": "許育銘",
       "url": "https://kimihsu58.github.io/post-future-creature/",
       "img": "thumbs/kimihsu58.webp"
     },
     {
       "title": "會下雨的漂浮花園",
       "sub": "",
-      "by": "ys3213",
+      "name": "王于姍",
       "url": "https://ys3213.github.io/floating-garden/?v=2c50d22",
       "img": "thumbs/ys3213.webp"
     },
     {
       "title": "精神概念生物",
       "sub": "",
-      "by": "H2Obirb",
+      "name": "詹馥蓮",
       "url": "https://h2obirb.github.io/rain-project/m6-zoo/",
       "img": "thumbs/h2obirb.webp"
     },
     {
       "title": "想像生物",
       "sub": "",
-      "by": "YuYen512",
+      "name": "葉郁姸",
       "url": "https://yuyen512.github.io/113090001-YuYen512/m6-zoo/",
       "img": "thumbs/yuyen512.webp"
     },
     {
       "title": "Aeromedusa",
       "sub": "",
-      "by": "alyssalien",
+      "name": "張婕茵",
       "url": "https://alyssalien.github.io/spookyanimals/m6-zoo/",
       "img": "thumbs/alyssalien.webp"
     },
     {
       "title": "硫鐵岩鱗古螺",
       "sub": "Loricata ferrosulfuris",
-      "by": "tsoi-yat",
+      "name": "蔡壹",
       "url": "https://tsoi-yat.github.io/oop-portfolio/m6-zoo/",
       "img": "thumbs/tsoi-yat.webp"
     },
     {
       "title": "Floating Crystal Cage",
       "sub": "",
+      "name": "張庭瑜",
       "url": "https://112593115.github.io/floating-crystal-v2/",
       "img": "thumbs/floating-crystal.webp"
     },
     {
       "title": "The Human Worshipper",
       "sub": "",
-      "by": "hashtagjessietu",
+      "name": "杜品潔",
       "url": "https://hashtagjessietu.github.io/repooo/m6-zoo/",
       "img": "thumbs/hashtagjessietu.webp"
     },
     {
       "title": "輪迴水靈",
       "sub": "Turritopsis Ω",
-      "by": "Evelyn-101053",
+      "name": "鄧伊翎",
       "url": "https://evelyn-101053.github.io/oopClass113590030-Evelyn/m6-zoo/",
       "img": "thumbs/evelyn-101053.webp"
     },
     {
       "title": "機械共生黏液體",
       "sub": "",
-      "by": "SparkHsu960513",
+      "name": "徐雲翔",
       "url": "https://sparkhsu960513.github.io/MyCreature/m2-species3D/",
       "img": "thumbs/sparkhsu960513.webp"
     },
     {
       "title": "記憶噬電共振擬網菌",
       "sub": "Noospora Memorabilis",
-      "by": "ellia2168",
+      "name": "林筠嘉",
       "url": "https://ellia2168.github.io/oop-portfolio/m6-zoo/",
       "img": "thumbs/ellia2168.webp"
     },
     {
       "title": "Speech Bubbles",
       "sub": "",
-      "by": "wumingchieh-nthu",
+      "name": "吳明潔",
       "url": "https://wumingchieh-nthu.github.io/wmj-public-repo/m6-zoo/demo.html",
       "img": "thumbs/wumingchieh-nthu.webp",
       "note": "檔案約 90 MB，載入要等一下"
@@ -116,104 +117,105 @@
     {
       "title": "Thermopeda Quadrata",
       "sub": "",
-      "by": "Brown-L",
+      "name": "林俞儒",
       "url": "https://brown-l.github.io/bn-project/m6-zoo/",
       "img": "thumbs/brown-l.webp"
     },
     {
       "title": "透明",
       "sub": "",
+      "name": "張閔涵",
       "url": "https://aa113590024-rgb.github.io/917-test/",
       "img": "thumbs/transparent.webp"
     },
     {
       "title": "極光白晝",
       "sub": "",
-      "by": "7mns",
+      "name": "張靖涔",
       "url": "https://7mns.github.io/my-project/m5-habitat/",
       "img": "thumbs/7mns.webp"
     },
     {
       "title": "Power Plant",
       "sub": "風囊生物",
-      "by": "AmamiyaShara",
+      "name": "林秦瑋",
       "url": "https://amamiyashara.github.io/oop-portfolio/m6-zoo/",
       "img": "thumbs/amamiyashara.webp"
     },
     {
       "title": "食塑菌浩劫 400 年後的世界",
       "sub": "",
-      "by": "ambre-ctrl",
+      "name": "李蕙希",
       "url": "https://ambre-ctrl.github.io/test1/",
       "img": "thumbs/ambre-ctrl.webp"
     },
     {
       "title": "空靈",
       "sub": "Aerae",
-      "by": "yiiann833",
+      "name": "陳逸安",
       "url": "https://yiiann833.github.io/aerae-dome/",
       "img": "thumbs/yiiann833.webp"
     },
     {
       "title": "石殻姆",
       "sub": "",
-      "by": "lunaa0119",
+      "name": "黃鈺家",
       "url": "https://lunaa0119.github.io/repo/m3-creature/start.html?v=20261224-release1",
       "img": "thumbs/lunaa0119.webp"
     },
     {
       "title": "電子意識體",
       "sub": "",
-      "by": "Aquaao0",
+      "name": "黃丞希",
       "url": "https://aquaao0.github.io/consciousness-entity/?v=4",
       "img": "thumbs/aquaao0.webp"
     },
     {
       "title": "S.C.R.A.P.",
       "sub": "",
-      "by": "cocolu612",
+      "name": "呂可華",
       "url": "https://cocolu612.github.io/115590024/m2-species/trash_sound.html",
       "img": "thumbs/cocolu612.webp"
     },
     {
       "title": "沼口鰻",
       "sub": "",
-      "by": "Vanessa-0226",
+      "name": "張芷維",
       "url": "https://vanessa-0226.github.io/demo-repo/",
       "img": "thumbs/vanessa-0226.webp"
     },
     {
       "title": "白蜃蠕蛇",
       "sub": "Gypsochiton serpentinus",
-      "by": "wyxstay1109",
+      "name": "吳俞萱",
       "url": "https://wyxstay1109.github.io/emilywyx/",
       "img": "thumbs/wyxstay1109.webp"
     },
     {
       "title": "酸水櫛水母",
       "sub": "",
-      "by": "yuhhzxx",
+      "name": "夏于涵",
       "url": "https://yuhhzxx.github.io/113590012-/m6-zoo/",
       "img": "thumbs/yuhhzxx.webp"
     },
     {
       "title": "璃泡獸",
       "sub": "",
-      "by": "lyuhan1121",
+      "name": "林語涵",
       "url": "https://lyuhan1121.github.io/glass-bubble/rust-preview.html?view=city",
       "img": "thumbs/lyuhan1121.webp"
     },
     {
       "title": "S1859",
       "sub": "",
-      "by": "joycewu0302",
-      "url": "https://joycewu0302.github.io/future-creature/",
+      "name": "吳宥璇",
+      "url": "https://joycewu0302.github.io/future-creature/?v=20261224",
       "img": "thumbs/joycewu0302.webp"
     },
     {
       "title": "莫比烏斯手性生體",
       "sub": "",
-      "by": "01know24",
+      "name": "林若婷",
       "url": "https://01know24.github.io/Mia/m6-zoo/",
       "img": "thumbs/01know24.webp"
     }
