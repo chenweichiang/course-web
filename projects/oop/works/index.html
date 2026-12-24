@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>期末作品 — 後未來動物園 — 物件導向程式設計</title>
+    <meta name="description" content="「物件導向程式設計」期末作品，三十一個可以在瀏覽器裡操作的物種與牠們的棲地。" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet" />
+    <style>
+      @font-face {
+        font-family: 'Zhuque Fangsong';
+        src: url('/oop/fonts/ZhuqueFangsong-subset.woff2?v=20260925') format('woff2');
+        font-weight: 400 900;
+        font-display: swap;
+      }
+      @view-transition { navigation: auto; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0; background: #0D0D0C; color: #F4F2EC;
+        font-family: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+        text-autospace: normal; line-break: strict;
+        -webkit-font-smoothing: antialiased;
+      }
+      a { color: inherit; }
+      #wall { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; list-style: none; margin: 0; padding: 0; }
+      #wall > li { min-width: 0; display: flex; }
+      .intro { flex-direction: column; justify-content: space-between; gap: 1.5rem; padding: 1.5rem; background: #C3272B; color: #fff; }
+      .intro nav a { display: inline-block; padding: 0.25rem 0; font-size: 0.9rem; text-underline-offset: 0.25em; }
+      h1 {
+        font-family: 'Zhuque Fangsong', 'Noto Serif TC', 'Songti TC', serif; font-synthesis: none; font-weight: 400;
+        font-size: clamp(2.25rem, 3.3vw, 4rem); line-height: 1.15; margin: 0;
+      }
+      h1 span { display: block; }
+      .intro p { margin: 0; font-size: 0.95rem; line-height: 1.7; }
+      .work { display: flex; flex-direction: column; width: 100%; text-decoration: none; background: #0D0D0C; }
+      .work .pic { overflow: hidden; aspect-ratio: 16 / 10; background: #1c1c1a; }
+      .work img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s ease; }
+      .work .cap { padding: 0.8rem 1rem 1.3rem; flex: 1; }
+      .work .title { font-size: 1.05rem; font-weight: 700; line-height: 1.45; }
+      .work .sub { font-weight: 400; color: #B9B6AD; margin-left: 0.5em; }
+      .work .by { font-family: 'IBM Plex Mono', Menlo, monospace; font-size: 0.8rem; color: #A3A097; margin-top: 0.2rem; overflow-wrap: anywhere; }
+      .work .note { font-size: 0.8rem; color: #B9B6AD; margin-top: 0.3rem; }
+      .work:hover img { transform: scale(1.04); }
+      .work:hover .cap { background: #F4F2EC; }
+      .work:hover .cap * { color: #0D0D0C; }
+      a:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+      footer { padding: 2rem 1.5rem 3rem; font-size: 0.85rem; color: #A3A097; line-height: 1.8; }
+      @media (max-width: 1100px) {
+        #wall { grid-template-columns: repeat(2, 1fr); }
+        h1 { font-size: clamp(2rem, 6vw, 4rem); }
+      }
+      @media (max-width: 560px) {
+        #wall { grid-template-columns: 1fr; }
+        h1 { font-size: 3rem; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        @view-transition { navigation: none; }
+        .work img { transition: none; }
+        .work:hover img { transform: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <ul id="wall">
+        <li class="intro">
+          <nav><a href="../">物件導向程式設計</a></nav>
+          <h1><span>後未來</span><span>動物園</span></h1>
+          <p>期末作品。點圖就能打開操作，有些要先點一下畫面才有聲音。</p>
+        </li>
+      </ul>
+      <noscript><p style="padding:1.5rem">這一頁需要開啟 JavaScript 才能列出作品。</p></noscript>
+    </main>
+    <footer>作品著作權屬各作者。建議用電腦開啟。</footer>
+    <script type="module">
+      // 資料來源：./works.json（原始碼在 projects/oop/public/works/works.json）
+      const wall = document.getElementById('wall')
+      const el = (tag, cls, text) => {
+        const n = document.createElement(tag)
+        if (cls) n.className = cls
+        if (text) n.textContent = text
+        return n
+      }
+      try {
+        const res = await fetch('./works.json', { cache: 'no-cache' })
+        if (!res.ok) throw new Error(res.status)
+        const { works } = await res.json()
+        works.forEach((w, i) => {
+          const a = el('a', 'work')
+          a.href = w.url
+          a.target = '_blank'
+          a.rel = 'noopener'
+          const pic = el('div', 'pic')
+          const img = el('img')
+          img.alt = `${w.title}的作品畫面`
+          img.width = 960
+          img.height = 600
+          if (i > 6) img.loading = 'lazy'
+          img.src = w.img
+          pic.append(img)
+          const cap = el('div', 'cap')
+          const title = el('div', 'title', w.title)
+          if (w.sub) title.append(el('span', 'sub', w.sub))
+          cap.append(title)
+          if (w.by) cap.append(el('div', 'by', w.by))
+          if (w.note) cap.append(el('div', 'note', w.note))
+          a.append(pic, cap)
+          const li = el('li')
+          li.append(a)
+          wall.append(li)
+        })
+      } catch {
+        wall.append(el('li', 'intro', '作品資料載入失敗，請重新整理。'))
+      }
+    </script>
+  </body>
+</html>

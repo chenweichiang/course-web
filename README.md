@@ -15,6 +15,7 @@
 | 互動設計 | 電磁鐵陣列 · 實作說明 | <https://course.interaction.tw/interactiondesign/magnet-array/> | `interactiondesign/magnet-array/`（靜態檔，頁面、列印檔與 Arduino 程式由另一個專案產生後複製進來，勿在這裡直接改；進階做法在 `advanced.html`，高度顯示工具在 `height.html`） |
 | 物件導向程式設計（清大科藝 115-1） | 課程主頁 | <https://course.interaction.tw/oop/> | `projects/oop/`（Vite + React；課程內容單一來源 `src/data.js`） |
 | 物件導向程式設計（清大科藝 115-1） | 作業牆 | <https://course.interaction.tw/oop/gallery/> | 同上（名單資料 `projects/oop/public/gallery/students.json`） |
+| 物件導向程式設計（清大科藝 115-1） | 期末作品 | <https://course.interaction.tw/oop/works/> | 同上（資料 `projects/oop/public/works/works.json`，縮圖在同資料夾 `thumbs/`；不放學生姓名） |
 | 課堂點名（三門課共用） | 學生說明頁（外站） | <https://attend.interaction.tw/help> | 不在本 repo；程式公開在 [chenweichiang/classroom-attendance](https://github.com/chenweichiang/classroom-attendance)，首頁只放一張卡片連過去 |
 | 研究寫作套件（公開工具箱） | 專案頁 | <https://course.interaction.tw/research-writing-kit/> | `research-writing-kit/`（純手寫靜態 HTML；標題字子集 `research-writing-kit/fonts/`，改頁面文字後要重新子集化；repo 本體在 [chenweichiang/research-writing-kit](https://github.com/chenweichiang/research-writing-kit)） |
 | 研究寫作套件（英文版） | 專案頁 | <https://course.interaction.tw/research-writing-kit/en/> | `research-writing-kit/en/`（同上；兩頁 hreflang 互連） |

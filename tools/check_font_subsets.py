@@ -86,13 +86,16 @@ PAGES = [
     Page('物件導向程式設計（Vite，含作業牆）', '/oop/',
          sources=['projects/oop/src/**/*.js*',
                   'projects/oop/index.html',
-                  'projects/oop/gallery/index.html'],
+                  'projects/oop/gallery/index.html',
+                  'projects/oop/works/index.html'],
          font='projects/oop/public/fonts/' + FONT_NAME,
          deployed_font='oop/fonts/' + FONT_NAME,
          refs=['projects/oop/src/**/*.css',
                'projects/oop/gallery/index.html',
+               'projects/oop/works/index.html',
                'oop/assets/*.css',
-               'oop/gallery/index.html']),
+               'oop/gallery/index.html',
+               'oop/works/index.html']),
 ]
 
 

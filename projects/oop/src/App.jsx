@@ -71,6 +71,9 @@ export default function App() {
             <a href="gallery/" className="seal-btn ml-2 px-3 py-1 text-sm font-bold whitespace-nowrap">
               動物園 ↗
             </a>
+            <a href="works/" className="seal-btn ml-2 px-3 py-1 text-sm font-bold whitespace-nowrap">
+              期末作品 ↗
+            </a>
           </div>
         </div>
       </nav>
@@ -97,7 +100,7 @@ export default function App() {
         <div className="max-w-6xl mx-auto px-5 py-12 text-center">
           <div className="font-display text-lg tracking-widest">物件導向程式設計</div>
           <div className="mt-3 font-mono text-xs text-neutral-500 leading-relaxed">
-            授課教師 江振維 · <a href="https://course.interaction.tw/" className="hover:text-neutral-900">course.interaction.tw</a> · <a href="gallery/" className="hover:text-neutral-900">動物園</a>
+            授課教師 江振維 · <a href="https://course.interaction.tw/" className="hover:text-neutral-900">course.interaction.tw</a> · <a href="gallery/" className="hover:text-neutral-900">動物園</a> · <a href="works/" className="hover:text-neutral-900">期末作品</a>
           </div>
           <div className="mt-5 mx-auto grid grid-cols-2 w-10 h-10 bg-seal text-paper font-display text-[0.6rem] leading-none place-items-center select-none" aria-hidden="true">
             <span>物</span><span>件</span><span>導</span><span>向</span>

@@ -8,6 +8,7 @@
 - 延伸閱讀單一來源＝`src/readings.js`（key＝section id 或 M0–M6；每筆 2026-09-17 實際打開核對過，改連結後要重新檢查）
 - 週進度＝`src/data.js` 的 `WEEKS`（每週四，9/10–12/24）；agy 安裝說明＝`AGY_INSTALL`；想你的生物（養殖箱）＝`CREATURE`
 - 作業牆資料＝`public/gallery/students.json`（名單與每週作品連結）
+- 期末作品頁 `/oop/works/`＝`works/index.html`，資料＝`public/works/works.json`，縮圖＝`public/works/thumbs/`（960x600 webp）
 - `index.html` 內嵌 AI ASSISTANT CONTEXT 註解：學生把課程頁網址貼給 AI 時，AI 會讀到分階段助教規範——改 AI 政策時兩處要同步（註解＋`src/data.js`）
 
 ```bash
